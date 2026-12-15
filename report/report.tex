@@ -1,0 +1,406 @@
+\documentclass[twocolumn,zihao=5,a4paper,fontset=none]{ctexart}
+
+\usepackage[a4paper,top=17.5mm,bottom=13mm,left=16mm,right=16mm,columnsep=7.5mm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage[table]{xcolor}
+\usepackage{ragged2e}
+\usepackage{enumitem}
+\usepackage{flushend}
+\usepackage[font=small,labelsep=space]{caption}
+\usepackage{subcaption}
+\definecolor{ReportBlue}{HTML}{244889}
+\definecolor{ReportGray}{HTML}{4A5566}
+\definecolor{ReportRule}{HTML}{BDCADB}
+\definecolor{ReportTint}{HTML}{EDF2F9}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=ReportBlue,pdftitle={TinyRenderer 纯 CPU 光栅化与网格质量评估},pdfauthor={}]{hyperref}
+
+\setmainfont{Times New Roman}
+\setsansfont{Helvetica Neue}
+\setmonofont{Menlo}
+\setCJKmainfont[BoldFont=Heiti SC]{Songti SC}
+\setCJKsansfont{Heiti SC}
+\setCJKmonofont{Songti SC}
+\newCJKfontfamily\songti{Songti SC}[BoldFont=Heiti SC]
+\newCJKfontfamily\heiti{Heiti SC}
+
+\ctexset{
+  section = {
+    format = \zihao{-4}\heiti\raggedright,
+    aftername = \hspace{0.5em},
+    beforeskip = 6pt plus 2pt minus 1pt,
+    afterskip = 3pt plus 1pt,
+  },
+  subsection = {
+    format = \zihao{5}\heiti\raggedright,
+    aftername = \hspace{0.5em},
+    beforeskip = 4pt plus 1pt,
+    afterskip = 2pt plus 1pt,
+  }
+}
+
+\DeclareCaptionFont{reportgray}{\color{ReportGray}}
+\captionsetup{font={small,reportgray},labelfont=bf,skip=5pt,hypcap=false}
+\captionsetup[table]{position=top}
+\captionsetup[figure]{position=bottom}
+\setlist[itemize]{leftmargin=1.4em,itemsep=1pt,topsep=2pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=1.4em,itemsep=1pt,topsep=2pt,parsep=0pt}
+
+\setlength{\textfloatsep}{6pt plus 1.5pt minus 1.5pt}
+\setlength{\dbltextfloatsep}{7pt plus 1.5pt minus 1.5pt}
+\setlength{\intextsep}{4pt plus 1.5pt minus 1.5pt}
+\setlength{\abovecaptionskip}{2.5pt}
+\setlength{\belowcaptionskip}{1.5pt}
+\setlength{\emergencystretch}{2.5em}
+
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\dbltopfraction}{0.92}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\dblfloatpagefraction}{0.75}
+\setcounter{topnumber}{4}
+\setcounter{dbltopnumber}{4}
+\setcounter{totalnumber}{6}
+
+\newcommand{\code}[1]{\texttt{\small #1}}
+\graphicspath{{./}{../experiments/renders/}{../screenshots/}}
+
+% Captions live in LaTeX so the labels can be read at print size.
+\newcommand{\reportpanel}[3]{%
+  \begin{minipage}[t]{#1}
+    \centering
+    \includegraphics[width=\linewidth]{#2}\\[2pt]
+    {\small\color{ReportGray}#3\par}
+  \end{minipage}%
+}
+\newcommand{\meshpairpanel}[2]{%
+  \begin{minipage}[t]{0.486\textwidth}
+    \centering
+    {\heiti\color{ReportBlue}#1\par}
+    \vspace{2pt}
+    \includegraphics[width=0.45\linewidth]{#2/shaded.png}\hfill
+    \includegraphics[width=0.45\linewidth,trim=215bp 270bp 445bp 390bp,clip]{#2/shaded.png}
+    \par\vspace{1.5pt}
+    {\small\color{ReportGray}%
+      \makebox[0.45\linewidth]{完整视图}\hfill
+      \makebox[0.45\linewidth]{同一区域放大}\par}
+  \end{minipage}%
+}
+
+\pagestyle{plain}
+
+\begin{document}
+
+\twocolumn[
+\begin{@twocolumnfalse}
+\begin{center}
+  {\zihao{3}\heiti TinyRenderer 纯 CPU 光栅化与网格质量评估\par}
+  \vspace{4pt}
+  {\zihao{-5}\color{ReportGray}Pure-CPU C++17 Software Rasterizer \& Mesh Quality Evaluation · Technical Report\par}
+\end{center}
+\vspace{6pt}
+{\color{ReportRule}\noindent\rule{\textwidth}{0.6pt}\par}
+\vspace{5pt}
+{\zihao{-5}\songti
+\noindent{\heiti\color{ReportBlue}摘\quad 要}\quad
+本文不依赖 OpenGL、Vulkan 或 WebGL 接口，使用 C++17 在 CPU 上实现了三角网格软件光栅化核心，并复用同一核心构建命令行、SDL2 与 Web 三个前端。以 Damaged Helmet 和 Apollo LM 为对象，本文对比各向同性重网格与保纹理 QEM 减面对规则度、几何误差、纹理连续性与渲染耗时的影响。在同为 10,796 面的头盔实验中，尽管重网格平均最小内角更大，保纹理 QEM 的双向 Hausdorff RMS 仅为重网格的约 $1/4.5$（0.001188 与 0.005389），UV 偏移超 10 纹素的面片也更少（2.45\% 与 7.02\%）。结果表明，三角形规则度提升并不等价于几何与视觉保真度更优。\par
+\vspace{4pt}
+\noindent{\heiti\color{ReportBlue}关键词}\quad 软件光栅化、透视校正、各向同性重网格、QEM 减面、UV 重投影\par
+}
+\vspace{12pt}
+\end{@twocolumnfalse}
+]
+
+\section{引言}
+
+现代图形 API 将变换与光栅化封装于管线内部，较难直接观察数值细节。本文参考 TinyRenderer 教程\textsuperscript{\cite{TinyRenderer}}，采用零图形 API 依赖的 C++17 在 CPU 上逐步实现软件光栅化，并构造棋盘斜坡、相交双板与近平面隧道场景检验关键边界阶段。
+
+三维扫描与工程模型常含狭长三角形或面积悬殊的面片。各向同性重网格可提升三角形规则度，但重连与光顺可能磨平硬表面棱边并破坏纹理接缝。围绕“网格更规则是否等于视觉效果更好”，本文为头盔设定相同面数预算，定量对比两种处理方法的误差、纹理偏移与耗时。
+
+\section{系统架构与资产解析}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.90\textwidth]{workflow_overview.pdf}
+  \caption{TinyRenderer 端到端系统架构与实验工作流。左侧准备三维资产、多通道纹理与合成边界场景，经原模型/重网格/QEM 三路处理后送入零图形 API 的 C++17 纯 CPU 光栅化核心，最终由三端复用并完成定量误差与视觉评估。}
+  \label{fig:workflow}
+\end{figure*}
+
+\subsection{共用的 CPU 渲染核心}
+
+如图~\ref{fig:workflow} 所示，核心库 \code{tinyrenderer\_core} 实现顶点变换、裁剪、光栅化与着色，零调用硬件绘图 API，输出 RGBA8 颜色缓冲及 $[0,1]$ 浮点深度缓冲。图像编解码仅依赖 \code{stb\_image*} 单头文件\textsuperscript{\cite{STB}}，三个前端复用同一 C++17 核心。
+
+\begin{itemize}
+  \item \textbf{命令行工具}：用于批量渲染与计时，导出 PNG 并记录面数、片段数与耗时。
+  \item \textbf{SDL2 窗口}：仅通过 \code{SDL\_UpdateTexture} 与 \code{SDL\_RenderCopy} 贴图显示；拖拽时最长边降至 440\,px，静置 180\,ms 后恢复。
+  \item \textbf{Web 交互台}：编译核心为 WebAssembly，通过 Canvas 2D \code{putImageData} 输出帧缓冲，看板图表由纯离线 SVG 绘制，零外部 CDN 依赖。
+\end{itemize}
+
+\subsection{OBJ/MTL 解析与切线空间}
+
+外部资产常存在位置（\code{v}）、纹理坐标（\code{vt}）与法线（\code{vn}）索引长度不一及多材质分组问题。解析器 \code{Mesh::loadOBJ} 按以下流程处理输入：
+\begin{enumerate}
+  \item \textbf{三元组索引去重}：以 \code{TripletKey\{v,vt,vn\}} 为哈希键统一顶点布局，支持负索引与凸多边形扇形三角化（$n \ge 3$ 拆为 $n-2$ 个三角面）。
+  \item \textbf{MTL 多通道解析}：兼容 \code{-bm} 等参数并按 \code{.mtl} 相对路径寻址，支持漫反射（\code{map\_Kd}）、切线法线（\code{norm}/\code{map\_Bump}）、高光（\code{map\_Ks}）、自发光（\code{map\_Ke}）、AO（\code{map\_AO}）与 glTF 金属粗糙度（\code{map\_Pr} 的 G/B 通道）。
+  \item \textbf{法线与正交 TBN 基}：缺失法线时按未归一化叉积对共享顶点面积加权生成平滑法线；再依据 $\Delta\mathbf{u}_1,\Delta\mathbf{u}_2$ 求解 $\mathbf{T}$、$\mathbf{B}$，顶点处面积加权累加并经 Gram-Schmidt 正交化与手性符号 $s_B = \mathrm{sgn}((\mathbf{N}\times\mathbf{T})\cdot\mathbf{B}_{\text{accum}})$ 保证切空间方向正确。
+\end{enumerate}
+
+\subsection{资产准备}
+
+原始资产以 GLB 格式归档于 \path{assets/original/}。离线脚本应用场景节点变换、归一化包围盒并导出 OBJ、MTL 与 PNG 供渲染读取；作者、链接、许可与 SHA-256 见 \path{assets/README.md}。
+
+\begin{figure*}[t]
+  \centering
+  \reportpanel{0.175\textwidth}{helmet_original/shaded.png}{着色}\hfill
+  \reportpanel{0.175\textwidth}{helmet_original/wireframe_overlay.png}{线框叠加}\hfill
+  \reportpanel{0.175\textwidth}{helmet_original/normal.png}{世界空间法线}\hfill
+  \reportpanel{0.175\textwidth}{helmet_original/uv_checker.png}{UV 棋盘格}\hfill
+  \reportpanel{0.175\textwidth}{helmet_original/depth.png}{线性深度}
+  \caption{同一视角下的 Damaged Helmet。线框与法线图可用于检查三角面分布及表面方向，棋盘格和深度图用于检查纹理映射及遮挡。}
+  \label{fig:hero_and_debug}
+\end{figure*}
+
+\section{软件光栅化管线}
+
+\subsection{坐标变换与齐次裁剪}
+
+相机沿观察空间 $-Z_{\mathrm{view}}$ 方向观察。顶点位置以列向量依次右乘模型、观察与投影矩阵，得到裁剪坐标 $\mathbf c=\mathbf P\mathbf V\mathbf M\mathbf p$；法线则经模型矩阵左上 $3\times3$ 子块的逆转置变换。设 $n,f$ 为近、远裁剪距离，$z_e$ 为观察空间深度，则标准透视映射为
+\begin{equation}
+z_{\text{ndc}} = \frac{z_c}{w_c} = \frac{(f+n)z_e+2fn}{(f-n)z_e} \in [-1, 1]
+\end{equation}
+若顶点穿过近平面或位于相机后方，直接除以 $w_c \le 0$ 将引发坐标发散与投影翻转。为此，在透视除法前使用 Sutherland-Hodgman 算法\textsuperscript{\cite{Sutherland1974}}在四维齐次空间依次裁剪三个半空间：
+\begin{equation}
+w_c \ge 10^{-4},\quad z_c + w_c \ge 0,\quad w_c - z_c \ge 0
+\end{equation}
+线段与裁剪边界相交时，按参数 $t=d_{\mathrm{curr}}/(d_{\mathrm{curr}}-d_{\mathrm{next}})$ 线性插值世界坐标、法线、切线与 UV，再将裁剪后的凸多边形扇形拆分为三角形，并完成透视除法与视口映射：
+\begin{equation}
+\begin{aligned}
+x_s &= \tfrac{x_{\mathrm{ndc}}+1}{2}W, \quad
+y_s = \tfrac{1-y_{\mathrm{ndc}}}{2}H,\\
+z_{\mathrm{buf}} &= \tfrac{z_{\mathrm{ndc}}+1}{2}.
+\end{aligned}
+\end{equation}
+
+\subsection{背面剔除与像素覆盖}
+
+利用二维有向边缘函数\textsuperscript{\cite{Pineda1988}} $E(\mathbf{a},\mathbf{b},\mathbf{p}) = (b_x-a_x)(a_y-p_y)-(a_y-b_y)(p_x-a_x)$ 计算三角形有向面积 $A = E(\mathbf{p}_0,\mathbf{p}_1,\mathbf{p}_2)$，当 $|A|<10^{-6}$ 时舍弃退化面片；开启背面剔除时仅保留 $A > 0$ 的逆时针正面。在屏幕包围盒内采样像素中心 $(x+0.5,y+0.5)$，由三个边缘函数归一得到重心坐标 $(b_0,b_1,b_2)$；当三个权重均不小于 $-10^{-5}$ 时判定该像素被覆盖，同时避免共边接缝漏点。
+
+\subsection{深度测试、透视校正与着色}
+
+片段深度在屏幕空间按 $z=\sum b_i z_{s,i}$ 线性插值；当 $z<Z_{\mathrm{buf}}(x,y)$ 时更新深度缓冲并进入着色阶段。
+为修正屏幕空间线性插值造成的透视畸变\textsuperscript{\cite{Heckbert1991}}，利用顶点保留的倒数 $q_i=1/w_{c,i}$ 构造透视校正权重：
+\begin{equation}
+\lambda_i = \frac{b_i q_i}{\sum_{j=0}^{2} b_j q_j}, \quad a(\mathbf{p}) = \sum_{i=0}^{2} \lambda_i a_i.
+\end{equation}
+关闭透视校正后，权重退化为 $\lambda_i=b_i$，用于对照观察仿射纹理扭曲。片段阶段支持最近邻与双线性纹理采样（配合 $v' = 1 - \mathrm{frac}(v)$ 修正 OBJ 与 PNG 纵轴方向差异），并构建局部 TBN 正交标架 $(\mathbf{T},\mathbf{B}=s_B(\mathbf{N}\times\mathbf{T}),\mathbf{N})$ 将切线法线贴图 $\mathbf{n}_t = 2\mathbf{c}_{\text{rgb}} - \mathbf{1}$ 映射至世界空间参与 Blinn-Phong 光照计算\textsuperscript{\cite{Blinn1977}}：
+\begin{align}
+\mathbf{I} &= \mathbf{k}_d^{\prime} a_{\text{env}}\mathrm{ao}
++ \mathbf{L}_c \mathbf{k}_d^{\prime}\max(0,\mathbf{N}\!\cdot\!\mathbf{L}) \nonumber\\
+&\quad + \mathbf{L}_c \mathbf{k}_s s g(\mathbf N,\mathbf H)
++ 1.15\,\mathbf{k}_e \nonumber\\
+&\quad + \mathbf{k}_d^{\prime} f_{\text{fill}}\max(0,\mathbf{N}\!\cdot\!\mathbf{L}_{\text{fill}})\mathrm{ao}.
+\end{align}
+其中高光项 $g$ 在 $\mathbf N\cdot\mathbf L>0$ 时为 $\max(0,\mathbf N\cdot\mathbf H)^{n_s}$，否则为零；带有金属粗糙度贴图的材质按 $n_s = \mathrm{clamp}(4 + 140(1-r)^2, 2, 256)$ 映射高光指数。开启 $2\times 2$ SSAA 时，内部按 $(2W)\times(2H)$ 帧缓冲光栅化并箱式降采样以消除斜边锯齿。对于 \code{wireframe} 调试视图，先执行带 $+3\times 10^{-4}$ 深度偏移的纯深度预渲染，再用 Liang-Barsky 线段裁剪配合深度测试绘制隐藏线消除后的线框，典型效果如图~\ref{fig:hero_and_debug} 所示。
+
+\begin{figure*}[t]
+  \centering
+  \reportpanel{0.215\textwidth}{edge_cases/q1_persp_off.png}{斜坡 · 仿射插值}\hfill
+  \reportpanel{0.215\textwidth}{edge_cases/q1_persp_on.png}{斜坡 · 透视校正}\hfill
+  \reportpanel{0.215\textwidth}{edge_cases/q2_zbuf_off.png}{平板 · 深度测试关闭}\hfill
+  \reportpanel{0.215\textwidth}{edge_cases/q2_zbuf_on.png}{平板 · 深度测试开启}
+  \par\vspace{4pt}
+  \reportpanel{0.215\textwidth}{edge_cases/q3_clip_wire.png}{近平面裁剪 · 线框}\hfill
+  \reportpanel{0.215\textwidth}{edge_cases/q3_clip_checker.png}{近平面裁剪 · 棋盘格}\hfill
+  \reportpanel{0.215\textwidth}{edge_cases/q4_flipv_off.png}{UV 纵轴翻转关闭}\hfill
+  \reportpanel{0.215\textwidth}{edge_cases/q4_flipv_on.png}{UV 纵轴翻转开启}
+  \caption{四组边界验证。第一行从左到右验证透视插值与深度测试；第二行展示同一裁剪场景的两种调试视图及 UV 纵轴翻转的效果。}
+  \label{fig:edge_cases}
+\end{figure*}
+
+\subsection{边界场景验证}
+
+图~\ref{fig:edge_cases} 验证了四类典型边界条件：关闭 $1/w$ 校正时，斜坡棋盘格沿对角共边折弯；关闭深度测试时，后绘制平板直接覆盖前置平板；近平面隧道裁剪后由 10 面拆分为 14 面，消除了除零拉伸撕裂伪影；关闭 UV 纵轴翻转后头盔贴图上下错位。法线与采样滤波对照见 \path{screenshots/05_ablation_and_cad_contrast.png}。
+
+\section{网格处理对照实验与定量分析}
+
+\subsection{统一条件与评价指标}
+
+主实验选用 Khronos 的 Damaged Helmet（15,452 面、5 张 $2048\times 2048$ 贴图），并用 NASA 的 Apollo LM（97,588 面、12 材质组）补充硬表面对照。模型均居中并将包围盒最长边归一化至 2.0，家族内锁定相机、光照与材质参数；耗时取 $1024\times 1024$ 单采样着色连续 3 次的中位数。
+
+\begin{itemize}
+  \item \textbf{三角形规则度}：统计非退化面最小内角均值与第 5 百分位数、长宽比均值与第 95 百分位数，以及面积变异系数 $\mathrm{CV}=\sigma_S/\mu_S$。长宽比按 $l_{\max}(l_0+l_1+l_2)/(4\sqrt{3}S)$ 计算，正三角形为 1.0。
+  \item \textbf{几何偏差}：利用 PyMeshLab\textsuperscript{\cite{MeshLab}} 双向采样 $50{,}000$ 点计算点到面距离，取两方向 RMS 较大值作为 $H_{\mathrm{rms}}$。
+  \item \textbf{UV 偏移}：用 \code{cKDTree}（$k=16$）筛选候选原面后，将变体面片质心精确投影到原网格插值真值 UV，统计偏移超 $0.005$（2048px 下约 10.2 纹素）的面片比例。
+\end{itemize}
+
+\subsection{网格处理与 UV 重投影}
+
+实测发现，glTF 导出为 OBJ 时沿 UV 接缝拆分了顶点（\code{Damaged Helmet} 的 14,556 个 OBJ 顶点对应 8,661 个拓扑顶点）；若直接处理，接缝易被误判为自由边界而阻碍优化。为此，实验先以零距离阈值焊接重合顶点（\path{meshing_merge_close_vertices}），再分别运行：
+\begin{itemize}
+  \item \textbf{各向同性重网格}\textsuperscript{\cite{Botsch2004}}：修复非流形后迭代 10 轮（特征角 $30^\circ$），构造三档边长变体（$1.3\%$ 26,896 面、$1.9\%$ 15,331 面、$2.6\%$ 10,796 面）。
+  \item \textbf{保纹理 QEM 减面}\textsuperscript{\cite{Garland1997}}：开启边界与法线保持、平面二次项及纹理权重 1.0，分别简化至 \textbf{10,796 面}（与粗化重网格同预算对比）和 5,000 面。
+\end{itemize}
+
+重网格的边交换容易破坏逐楔形 UV，引发跨岛拉伸。实验保留 1.9\% 重网格原生输出作对照，并实现\textbf{连通 UV 岛一致重投影}修复组：先按量化 UV 边（精度 $10^{-4}$）用 BFS 划分 254 个连通岛；重投影时先以新面质心匹配最近原面确定归属岛，再将三顶点共同投影至该岛内部原面插值 UV。
+
+\begin{figure*}[t]
+  \centering
+  \meshpairpanel{各向同性重网格 · UV 已修复}{helmet_remesh_coarse_uvproj}\hfill
+  \meshpairpanel{保纹理 QEM}{helmet_qem_matched}
+  \caption{同为 10,796 面的 Damaged Helmet。每组左图为同机位渲染，右图为发光环和护目镜下缘的同区域放大。}
+  \label{fig:matched_budget}
+  \par\vspace{5pt}
+  {\small
+  \setlength{\tabcolsep}{6pt}
+  \begin{tabularx}{\textwidth}{@{}X*{5}{>{\raggedleft\arraybackslash}X}@{}}
+    \toprule
+    方法 & 平均最小内角 & 平均长宽比 & $H_{\mathrm{rms}}$ & UV 偏移率 & CPU 耗时 \\
+    \midrule
+    重网格 & $31.63^\circ$ & 2.39 & 0.005389 & 7.02\% & 92.30\,ms \\
+    \rowcolor{ReportTint}
+    保纹理 QEM & $25.34^\circ$ & 5.90 & \textbf{0.001188} & \textbf{2.45\%} & 88.81\,ms \\
+    \bottomrule
+  \end{tabularx}}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \begin{subfigure}[t]{0.485\textwidth}
+    \centering
+    \reportpanel{0.48\linewidth}{helmet_remesh_matched_raw/shaded.png}{原始 UV · 30.12\%}\hfill
+    \reportpanel{0.48\linewidth}{helmet_remesh_matched_uvproj/shaded.png}{重投影 · 6.18\%}
+    \caption{同一重网格的 UV 修复}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[t]{0.485\textwidth}
+    \centering
+    \reportpanel{0.48\linewidth}{apollo_remesh_1.5pct/shaded.png}{重网格 · 46,467 面}\hfill
+    \reportpanel{0.48\linewidth}{apollo_qem_30k/shaded.png}{QEM · 29,999 面}
+    \caption{Apollo LM 材质与棱边对照}
+  \end{subfigure}
+  \caption{补充实验。左组固定几何，仅更换 UV，观察发光环的连续性；右组面数各异，观察舱体下半部色块和边缘。}
+  \label{fig:supplement}
+\end{figure*}
+
+\subsection{同面数对照}
+
+图~\ref{fig:matched_budget} 展示了严格锁定为 10,796 面的两组头盔对照结果。尽管粗化重网格的平均最小内角更大、长宽比更接近 1，但均匀边长把大量面片消耗在顶部平滑装甲上，使得护目镜框与耳部倒角处的几何逼近精度显著下降；相反，保纹理 QEM 将更多顶点保留在高曲率特征边与轮廓附近，双向 Hausdorff RMS 仅为粗化重网格的约 $1/4.5$，甚至低于 26,896 面密排重网格的 0.001452。需要说明的是，局部放大图反映的是几何轮廓、法线切向与 UV 采样的综合视觉效果，而表中 $H_{\mathrm{rms}}$ 以原网格为基准独立度量纯几何偏差。
+
+在 $1024\times 1024$ CPU 渲染测试中，保纹理 QEM 的单帧中位耗时为 88.81\,ms，略快于原始模型（90.95\,ms）及同面数粗化重网格（92.30\,ms），而密排重网格耗时升至 102.10\,ms。原因在于各向同性重网格将大面积平坦区域切分为均匀中等三角形，增加了三角形初始化与包围盒遍历开销；以上中位数统计自连续 3 次运行的实测结果。
+
+\subsection{UV 修复与 CAD 对照}
+
+1.9\% 重网格的两组变体同为 15,331 面。直接导出原生楔形 UV 时，有 30.12\% 的面片 UV 偏移超过 10 纹素，导致面罩全息发光环出现明显撕裂断裂；启用连通 UV 岛一致重投影后，该比例降至 6.18\%，相对降幅达 79.5\%（图~\ref{fig:supplement}a）。由于两组网格的几何拓扑完全一致，发光环恢复连续的视觉改善可直接归因于 UV 重投影修复。各变体的完整对比与世界法线折痕变化见 \path{screenshots/03_mesh_comparison.png}。
+
+在硬表面 CAD 模型 Apollo LM 上，29,999 面的 QEM 版本（$H_{\mathrm{rms}}=0.003395$）在面数减少 35.4\% 的前提下仍优于 46,467 面的各向同性重网格（$H_{\mathrm{rms}}=0.005211$），同时避免了重网格在舱体下半部引发的材质块错接与倒角圆化（图~\ref{fig:supplement}b）。
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.84\textwidth]{../experiments/chart_quality_distributions.png}
+  \caption{Damaged Helmet 的最小内角概率密度（左）与长宽比累计分布（右）。}
+  \label{fig:mesh_distributions}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.80\textwidth]{../experiments/chart_regularity_vs_error.png}
+  \caption{规则度与几何误差（左），以及 CPU 耗时、几何误差和 UV 偏移率（右）。散点图中的虚线连接同为 10,796 面的两组。}
+  \label{fig:mesh_tradeoff}
+\end{figure*}
+
+\subsection{三角形质量分布}
+
+图~\ref{fig:mesh_distributions} 对比了各组头盔变体的几何质量分布。左图中的竖直虚线标出平均最小内角，各向同性重网格将其由原始的 $23.29^\circ$ 明显右移至 $31.63^\circ\text{--}41.12^\circ$（其中 $1.3\%$ 密排组面积变异系数压低至 0.447）；右图从理想正三角形长宽比 $1.0$ 起算，重网格的累计分布曲线更陡峭地贴近左侧，$\mathrm{AR}_{95}$ 从原始 $7.40$ 压低至 $3.29\text{--}6.14$。相比之下，QEM 组主动在平坦表面保留高长宽比三角面（$\mathrm{AR}_{95}=9.23$），以省出顶点维护结构特征。1.9\% 重网格修复前后几何拓扑不变，在分布图中共用同一条曲线。
+
+\subsection{规则度与保真度}
+
+综合图~\ref{fig:mesh_tradeoff} 与表~\ref{tab:metrics} 可见，更高的平均最小内角并不直接对应更低的几何误差或更高的渲染吞吐率：均匀规则化缺乏曲率自适应与纹理连续性约束，反而容易顾此失彼。在预算受限时，QEM 兼具轮廓保持与更低的三角形初始化开销；但将其从 10,796 面进一步压低至 5,000 面时，耗时虽由 88.81\,ms 降至 83.04\,ms，$H_{\mathrm{rms}}$ 却由 0.001188 跃升至 0.006496、UV 偏移率升至 11.14\%。工程选型需在三角形预算、几何误差与贴图完整度之间联合权衡。
+
+\begin{table*}[t]
+  \centering
+  \caption{10 组网格实验的测量结果}
+  \label{tab:metrics}
+  {\small
+  \setlength{\tabcolsep}{3pt}
+  \renewcommand{\arraystretch}{1.05}
+  \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}Xrrrrrrrrrr@{}}
+    \toprule
+    模型 & 处理方法 & 顶点数 & 面数 & 耗时 (ms) & $\bar\theta_{\min}$ & $P_5$ & $\overline{\mathrm{AR}}$ & $\mathrm{AR}_{95}$ & 面积 CV & $10^3 H_{\mathrm{rms}}$ & UV 偏移率 \\
+    \midrule
+    Helmet & 原始模型 & 14,556 & 15,452 & 90.95 & 23.29 & 4.89 & 4.85 & 7.40 & 2.702 & 0.000 & 0.00\% \\
+           & 1.3\% 重网格 · 修复 & 14,672 & 26,896 & 102.10 & 41.12 & 11.98 & 1.58 & 3.29 & 0.447 & 1.452 & 5.32\% \\
+           & 1.9\% 重网格 · 原 UV & 8,613 & 15,331 & 93.20 & 36.10 & 7.53 & 1.97 & 4.92 & 0.643 & 3.188 & 30.12\% \\
+           & 1.9\% 重网格 · 修复 & 8,613 & 15,331 & 95.13 & 36.10 & 7.53 & 1.97 & 4.92 & 0.643 & 3.196 & 6.18\% \\
+    \rowcolor{ReportTint}
+           & 2.6\% 重网格 · 修复 & 6,219 & 10,796 & 92.30 & 31.63 & 5.99 & 2.39 & 6.14 & 0.872 & 5.389 & 7.02\% \\
+    \rowcolor{ReportTint}
+           & 保纹理 QEM & 6,333 & 10,796 & 88.81 & 25.34 & 3.84 & 5.90 & 9.23 & 2.217 & 1.188 & 2.45\% \\
+           & 保纹理 QEM（5k） & 3,435 & 5,000 & 83.04 & 24.69 & 3.85 & 3.43 & 9.78 & 1.894 & 6.496 & 11.14\% \\
+    \midrule
+    Apollo & 原始模型 & 64,787 & 97,588 & 57.39 & 23.50 & 0.91 & 13.15 & 36.70 & 13.699 & 0.000 & -- \\
+           & 1.5\% 重网格 & 26,347 & 46,467 & 36.47 & 23.03 & 2.47 & 6.40 & 16.35 & 1.482 & 5.211 & -- \\
+           & 保纹理 QEM（30k） & 19,078 & 29,999 & 41.64 & 18.78 & 0.36 & 24.54 & 91.51 & 8.071 & 3.395 & -- \\
+    \bottomrule
+  \end{tabularx}}
+  \par\vspace{4pt}
+  \begin{minipage}{\textwidth}
+    \small\color{ReportGray}
+    角度列的单位为度，标浅蓝的是同面数对照。UV 偏移率为超出 10 纹素的面片占比，Apollo LM 含多个无贴图材质组，该指标未测。完整数据见 \code{experiments/metrics.csv}。
+  \end{minipage}
+\end{table*}
+
+\section{交互演示与复现}
+
+SDL2 原生窗口支持轨道旋转、缩放与热键切换调试视图，在 $640\times 640$ 分辨率下经无显示驱动（SDL2 dummy）离线实测单帧耗时为 $40.7\text{--}46.3\,\mathrm{ms}$。Web Studio 2.0（图~\ref{fig:web_studio}）基于预编译 WASM 与 Canvas 2D \code{putImageData} 构建了三个纯离线工作区：3D 渲染舞台支持实时 X-Ray 剖切、三维坐标球与拖拽打光；算法对比实验提供分屏卷帘对照；数据与性能看板直连实验 CSV 绘制散点轨迹与五维雷达图。在线演示站点部署于 \url{https://cg.alpharho.top/}。
+
+\begin{figure*}[t]
+  \centering
+  \begin{subfigure}[b]{0.305\textwidth}
+    \includegraphics[width=\textwidth]{06_web_wasm_studio.png}
+    \caption{3D 渲染舞台}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.305\textwidth}
+    \includegraphics[width=\textwidth]{07_web_split_curtain_lab.png}
+    \caption{算法对比实验}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.305\textwidth}
+    \includegraphics[width=\textwidth]{08_web_analytics_dashboard.png}
+    \caption{数据与性能看板}
+  \end{subfigure}
+  \caption{TinyRenderer Studio 2.0（零 WebGL，Canvas 2D \code{putImageData} 与离线 SVG）三大工作区实拍。}
+  \label{fig:web_studio}
+\end{figure*}
+
+按 \path{README.md} 构建零依赖 CLI 后，可执行 \path{run_mesh_experiments.py} 生成网格并批量渲染，再以 \path{plot_charts.py} 绘图（均位于 \path{experiments/}）；本地启动静态 HTTP 服务后访问 \path{/src/web/} 即可运行离线控制台。
+
+\section{局限与合规声明}
+
+\textbf{局限性：}光栅化采用单线程逐面遍历，高分辨率启用 $2\times 2$ SSAA 时耗时较长，后续可扩展基于屏幕瓦片的多线程并行；纹理采样尚无 Mipmap 与三线性滤波，远距视角易出现轻微闪烁；着色基于 Blinn-Phong 与金属粗糙度近似映射，有待进一步补充阴影映射与微表面环境光照。
+
+\textbf{合规与许可声明：}除图像编解码使用的 \code{stb\_image*} 外，核心渲染管线均由本项目独立实现；外部资产来源与 SHA-256 见 \path{assets/README.md}，其中 Damaged Helmet 遵循 CC-BY 4.0，NASA Apollo LM 属于公有领域（Public Domain）。
+
+综上，本文验证了纯 CPU 光栅化的全链路正确性，并实证几何精度、纹理连续性与法线保持比单纯追求规则度更关键。
+
+\renewcommand{\refname}{参考文献}
+{\zihao{-5}\RaggedRight
+\begin{thebibliography}{9}
+  \setlength{\itemsep}{0pt}
+  \setlength{\parsep}{0pt}
+  \bibitem{Sutherland1974} Sutherland I E, Hodgman G W. Reentrant polygon clipping[J]. Communications of the ACM, 1974, 17(1): 32-42.
+  \bibitem{Blinn1977} Blinn J F. Models of light reflection for computer synthesized pictures[C]//Proc of the 4th Annual Conference on Computer Graphics and Interactive Techniques (SIGGRAPH '77). New York: ACM, 1977: 192-198.
+  \bibitem{Pineda1988} Pineda J. A parallel algorithm for polygon rasterization[C]//Proc of the 15th Annual Conference on Computer Graphics and Interactive Techniques (SIGGRAPH '88). New York: ACM, 1988: 17-20.
+  \bibitem{Heckbert1991} Heckbert P S, Moreton H P. Interpolation for polygon texture mapping and shading[M]//State of the Art in Computer Graphics. New York: Springer, 1991: 101-111.
+  \bibitem{Garland1997} Garland M, Heckbert P S. Surface simplification using quadric error metrics[C]//Proc of the 24th Annual Conference on Computer Graphics and Interactive Techniques (SIGGRAPH '97). New York: ACM, 1997: 209-216.
+  \bibitem{Botsch2004} Botsch M, Kobbelt L. A remeshing approach to multiresolution modeling[C]//Proc of the 2004 Eurographics/ACM SIGGRAPH Symposium on Geometry Processing. New York: ACM, 2004: 185-192.
+  \bibitem{MeshLab} Cignoni P, Callieri M, Corsini M, et al. MeshLab: an open-source mesh processing tool[C]//Proc of Eurographics Italian Chapter Conference. Geneva: Eurographics Association, 2008: 129-136.
+  \bibitem{TinyRenderer} Sokolov D. TinyRenderer: OpenGL-like software rendering course[EB/OL]. \url{https://github.com/ssloy/tinyrenderer}, 2024.
+  \bibitem{STB} Barrett S. stb single-file public domain libraries for C/C++ (stb\_image / stb\_image\_write)[EB/OL]. \url{https://github.com/nothings/stb}, 2024.
+\end{thebibliography}
+}
+
+\end{document}
