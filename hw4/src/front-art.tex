@@ -1,0 +1,21 @@
+\documentclass[tikz,border=0pt]{standalone}
+\usepackage{graphicx}
+\definecolor{navy}{HTML}{253781}
+\definecolor{cool}{HTML}{8F9CD2}
+\definecolor{gold}{HTML}{BE8429}
+\begin{document}
+\begin{tikzpicture}[x=1mm,y=1mm,line cap=round,line join=round]
+\path[use as bounding box] (0,0) rectangle(170,146);
+\clip(0,0) rectangle(170,146);
+% Construction lines of a cubic spline behind the object.
+\draw[cool!55,line width=.4pt,dash pattern=on 2pt off 2pt] (6,98)--(23.5,138) (147,9)--(164,45);
+\draw[cool!75,line width=.42pt] (6,98)..controls(23.5,138)and(147,9)..(164,45);
+\draw[cool!42,line width=.35pt] (6,98)..controls(42,110)and(122,32)..(164,45);
+\foreach \x/\y in {6/98,164/45}{\filldraw[draw=navy!80,fill=white,line width=.85pt](\x,\y)circle[radius=1.02mm];}
+\foreach \x/\y in {23.5/138,147/9}{\fill[gold](\x,\y)circle[radius=.86mm];}
+\begin{scope}[shift={(83,6)},xscale=1,yscale=.095]
+\shade[inner color=navy!17,outer color=white] (0,0)circle[radius=51mm];
+\end{scope}
+\node[inner sep=0,anchor=center] at (85,78) {\includegraphics[width=163mm]{render/cover.png}};
+\end{tikzpicture}
+\end{document}

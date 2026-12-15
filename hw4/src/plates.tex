@@ -1,0 +1,249 @@
+\documentclass[tikz,border=1.5pt]{standalone}
+\usepackage[fontset=fandol,scheme=plain]{ctex}
+\usepackage{amsmath,graphicx,libertinus}
+\usetikzlibrary{arrows.meta,calc,positioning,patterns,decorations.markings}
+\definecolor{indigo}{HTML}{394CB5}
+\definecolor{amber}{HTML}{B26A09}
+\definecolor{graph}{HTML}{424962}
+\definecolor{pale}{HTML}{D8DBEA}
+\tikzset{every picture/.style={line cap=round,line join=round,>=Stealth,font=\fontsize{9.8}{12}\selectfont},
+axis/.style={->,line width=.49pt,black!82},guide/.style={graph,line width=.47pt,dash pattern=on 2pt off 2pt},
+major/.style={indigo,line width=1.45pt},second/.style={amber,line width=1.25pt},
+lbl/.style={font=\sffamily\bfseries\fontsize{10.2}{13}\selectfont},light/.style={pale,line width=.35pt}}
+\newcommand{\dotat}[2][black]{\fill[#1] #2 circle[radius=1.58pt];}
+\newcommand{\hollow}[2][black]{\filldraw[draw=#1,fill=white,line width=.95pt] #2 circle[radius=2.1pt];}
+\newcommand{\panel}[3]{\node[anchor=west,lbl] at (#1,#2){#3};}
+\newcommand{\frameboxof}[1]{\path (0,0) rectangle (17,#1);}
+\begin{document}
+% 1: Circle
+\begin{tikzpicture}
+\frameboxof{5.57}
+\foreach \i/\title in {0/{显式函数},1/{隐式函数},2/{参数方程}}{
+\begin{scope}[shift={({2.74+\i*5.74},2.67)},scale=1.54]
+\node[lbl] at (0,1.85) {\title};
+\ifnum\i=1 \fill[indigo!9] (0,0) circle(1);\fi
+\draw[axis] (-1.36,0)--(1.4,0)node[right]{$x$};
+\draw[axis] (0,-1.25)--(0,1.30)node[above]{$y$};
+\node[below left] at (0,0) {$O$};
+\ifcase\i
+\draw[major] (1,0) arc (0:180:1);
+\draw[second] (-1,0) arc (180:360:1);
+\draw[guide] (.5,-1.16)--(.5,1.13);
+\node[below,fill=white,inner sep=1pt] at (.5,0){$\frac12$};
+\dotat[indigo]{(.5,.866)}\dotat[amber]{(.5,-.866)}
+\node[left] at (.43,.84) {$P_+$};\node[left] at (.43,-.83){$P_-$};
+\node at (0,-1.52) {同一 $x$ 对应两个 $y$};
+\or
+\draw[major] (0,0)circle(1);
+\node at (-.45,.41){$F<0$};\node at (.87,-1.01){$F>0$};
+\draw[graph] (.707,.707)--(.9,.96)--(1.35,.96)node[midway,above]{$F=0$};
+\node at (0,-1.52) {零等值线围成圆盘};
+\or
+\draw[major,postaction={decorate},decoration={markings,mark=at position .35 with {\arrow{Stealth[length=2.5mm]}},mark=at position .86 with {\arrow{Stealth[length=2.5mm]}}}] (1,0)arc(0:360:1);
+\draw[graph] (0,0)--(60:1);\draw[second,->] (.4,0) arc(0:60:.4);
+\node at (.48,.26){$t$};\dotat[amber]{(60:1)}\node[above right] at (60:1){$P(t)$};
+\dotat{(1,0)}\node[below right] at (.95,0){$A$};
+\node at (0,-1.52) {从 $A$ 出发逆时针一周};
+\fi
+\end{scope}}
+\end{tikzpicture}
+% 2: Components
+\begin{tikzpicture}
+\frameboxof{3.8}
+\begin{scope}[shift={(1.18,1.94)},x=2.05cm,y=1.27cm]
+\foreach \x/\t in {0/0,1.570796/{\pi/2},3.141593/\pi,4.712389/{3\pi/2},6.283185/{2\pi}}{
+\draw[light] (\x,-1.06)--(\x,1.07);\node at (\x,-1.31){$\t$};}
+\draw[axis](-.13,0)--(6.65,0) node[right]{$t$};\draw[axis] (0,-1.15)--(0,1.33);
+\foreach \y in {1,-1}{\node[left] at (0,\y) {$\y$};\draw[light] (0,\y)--(6.28,\y);}
+\draw[major] plot[domain=0:6.283185,samples=121] (\x,{cos(\x r)})node[right]{$x=\cos t$};
+\draw[second,dashed] plot[domain=0:6.283185,samples=121] (\x,{sin(\x r)});
+\node[amber] at (2.01,1.23){$y=\sin t$};
+\draw[guide](1.0472,-1.09)--(1.0472,1.12);\node at (1.0472,-1.31){$\pi/3$};
+\dotat[indigo]{(1.0472,.5)}\dotat[amber]{(1.0472,.866)}
+\end{scope}
+\end{tikzpicture}
+% 3: Motion studies
+\begin{tikzpicture}
+\frameboxof{11.48}
+\foreach \x/\y/\file/\title in {0/5.88/wave/{人物挥手\quad 关键姿态},8.62/5.88/flag/{旗帜飘动\quad 质点与弹簧},0/0/sparks/{火花飞散\quad 粒子轨迹},8.62/0/crates/{木箱翻滚\quad 刚体姿态}}{
+\node[inner sep=0,anchor=south west] at (\x,\y+.59) {\includegraphics[width=8.38cm]{render/\file.png}};
+\node at (\x+4.19,\y+.27) {\title};}
+\end{tikzpicture}
+% 4: Bezier construction
+\begin{tikzpicture}
+\frameboxof{7.7}
+\begin{scope}[shift={(1,.92)},x=2.56cm,y=2.56cm]
+\foreach \x in {1,2,3,4}{\draw[light] (\x,0)--(\x,2.08);\node[below] at (\x,0){$\x$};}
+\foreach \y in {1,1.5,2}{\draw[light] (0,\y)--(4.1,\y);\node[left] at (0,\y){$\y$};}
+\draw[axis](-.18,0)--(4.32,0)node[right]{$x$};\draw[axis](0,-.10)--(0,2.37)node[above]{$y$};
+\draw[graph,dashed,thick] (0,0)--(1,2)--(3,2)--(4,0);
+\draw[major] (0,0)..controls(1,2) and (3,2)..(4,0);
+\draw[graph,line width=.85pt] (.5,1)--(2,2)--(3.5,1);
+\draw[second] (1.25,1.5)--(2.75,1.5);
+\draw[second,-{Stealth[length=2.4mm]}] (2,1.5)--(2.6,1.5);
+\foreach \x/\y/\p/\pos in {0/0/0/below left,1/2/1/above,3/2/2/above,4/0/3/above right}{\dotat{(\x,\y)}\node[\pos] at (\x,\y){$P_{\p}$};}
+\foreach \x/\y/\p/\pos in {.5/1/0/above left,2/2/1/above,3.5/1/2/above right}{\hollow[graph]{(\x,\y)}\node[\pos] at (\x,\y){$Q_{\p}$};}
+\foreach \x/\p/\pos in {1.25/0/above left,2.75/1/above right}{\fill[amber](\x-.029,1.471)rectangle(\x+.029,1.529);\node[\pos] at (\x,1.5){$R_{\p}$};}
+\filldraw[white,fill=indigo,line width=.7pt] (2,1.5)circle[radius=2.6pt];
+\node[below=3pt,indigo] at (2,1.5){$B(1/2)$};
+\end{scope}
+\begin{scope}[shift={(12.71,5.91)}]
+\draw[graph,dashed,thick](0,0)--(1,0)node[right,black]{控制多边形};\dotat{(.5,0)}
+\draw[graph,thick](0,-.99)--(1,-.99)node[right,black]{第一层 $Q_i$};\hollow[graph]{(.5,-.99)}
+\draw[second](0,-1.98)--(1,-1.98)node[right,black]{第二层 $R_i$};\fill[amber](.43,-2.05)rectangle(.57,-1.91);
+\draw[major](0,-2.97)--(1,-2.97)node[right,black]{三次曲线};\dotat[indigo]{(.5,-2.97)}
+\draw[second,->](0,-3.96)--(1,-3.96)node[right,black]{切向方向};
+\end{scope}
+\end{tikzpicture}
+% 5: Loop local stencil
+\begin{tikzpicture}
+\frameboxof{5.8}
+\begin{scope}[shift={(1.82,1.98)},scale=1.57]
+\fill[indigo!9] (0,0)--(0,2)--(2,0)--(2,-1)--cycle;
+\draw[graph,line width=.78pt] (0,0)--(0,2)--(2,0)--(2,-1)--cycle;
+\draw[major](0,0)--(2,0);\draw[guide](0,2)--(2,-1);
+\foreach \x/\y/\n/\w/\pos in {0/0/A/3/left,2/0/B/3/right,0/2/C/1/right,2/-1/D/1/right}{\dotat{(\x,\y)}\node[\pos]at(\x,\y){$\n\ (\frac{\w}{8})$};}
+\draw[amber,thick](1,.5)--(1,0);\hollow[indigo]{(1,.5)}\hollow{(1,0)}\dotat[amber]{(1,.125)}
+\draw[guide] (1,.215)circle[radius=.50cm];\draw[guide] (1.19,.46)--(3.99,1.9);\draw[guide] (1.19,-.04)--(3.99,-.89);
+\end{scope}
+\begin{scope}[shift={(11.03,1.05)}]
+\draw[major] (-2.93,0)--(5.3,0)node[below left,black]{原边 $AB$};
+\draw[guide] (-.79,4.48)--(.81,2.085);
+\draw[graph,line width=.86pt] (0,0)--(0,3.3);
+\hollow{(0,0)}\hollow[indigo]{(0,3.3)}\fill[amber] (0,.825) circle[radius=2.5pt];
+\node[below=3pt] at (0,0){$M=(1,0)$};
+\node[right=3pt] at (0,3.3){$N=(1,\tfrac12)$};
+\node[right=3pt,amber] at (0,.825){$E=(1,\tfrac18)$};
+\draw[graph,{Bar}-{Bar}](-1.19,0)--(-1.19,.825)node[midway,left]{$\tfrac18$};
+\draw[graph,{Bar}-{Bar}](-1.19,.825)--(-1.19,3.3)node[midway,left]{$\tfrac38$};
+\node at (3.67,4.06){局部放大};
+\end{scope}
+\end{tikzpicture}
+% 6: Loop torus
+\begin{tikzpicture}
+\frameboxof{4.82}
+\foreach \x/\n/\title in {2.75/0/{初始网格\quad $80$ 面},8.5/1/{第一轮\quad $320$ 面},14.25/2/{第二轮\quad $1280$ 面}}{
+\node[inner sep=0] at (\x,2.68){\includegraphics[width=5.43cm]{render/loop\n.png}};
+\node at (\x,.34){\title};}
+\end{tikzpicture}
+% 7: line fit and actual quadratic levels
+\begin{tikzpicture}
+\frameboxof{6.34}
+\node[lbl] at (4.19,6.03){观测值与竖直残差};
+\node[lbl] at (12.8,6.03){误差平方和的等高线};
+\begin{scope}[shift={(1.09,.83)},x=2.86cm,y=2.6cm]
+\foreach \y in {0.8,1,1.5,2}{\draw[light] (-.12,\y-.8)--(2.26,\y-.8);\node[left] at (-.13,\y-.8){$\y$};}
+\foreach \x in {0,1,2}{\draw[light](\x,0)--(\x,1.61);\node[below]at(\x,0){$\x$};}
+\draw[axis](-.12,0)--(2.31,0)node[right]{$x$};
+\draw[axis](-.12,0)--(-.12,1.74)node[above]{$y$};
+\draw[major](-.1,.316667)--(2.24,1.486667);
+\foreach \x/\y/\pos/\lab in {0/1/right/{-1/6},1/2/right/{+1/3},2/2/right/{-1/6}}{
+\draw[second,line width=2pt](\x,\y-.8)--(\x,{.5*\x+.366667});
+\dotat{(\x,\y-.8)}\hollow[indigo]{(\x,{.5*\x+.366667})}}
+\node[amber,right]at(.018,.258){$-1/6$};
+\node[amber,left] at (.98,1.03){$+1/3$};
+\node[amber,below]at(2,1.19){$-1/6$};
+\node[indigo,above] at (1.55,1.39){$\hat y=\frac12 x+\frac76$};
+\end{scope}
+\begin{scope}[shift={(9.95,.83)},x=5.70cm,y=2.84cm]
+\foreach \x in {0,0.5,1}{\draw[light] (\x,0)--(\x,1.55);\node[below]at(\x,0){$\x$};}
+\foreach \y in {0.5,1,1.5,2}{\draw[light](-.035,\y-.5)--(1.045,\y-.5);\node[left]at(-.035,\y-.5){$\y$};}
+\draw[axis](-.035,0)--(1.11,0)node[right]{$a$};
+\draw[axis](-.035,0)--(-.035,1.61)node[above]{$b$};
+\begin{scope}
+\clip(-.034,0)rectangle(1.045,1.55);
+\foreach \s/\tone in {1/34,.5/50,.25/66,.1/84,.025/100}{
+\draw[draw=indigo!\tone!graph!90,fill=indigo!\tone!white,fill opacity=.08,line width=.79pt] plot[domain=0:360,samples=121] ({.5+sqrt(\s/2)*cos(\x)},{.666667+sqrt(\s/3)*sin(\x)-sqrt(\s/2)*cos(\x)})--cycle;}
+\end{scope}
+\dotat[amber]{(.5,.666667)}
+\draw[amber] (.5,.666667)--(.68,1.065)--(.94,1.065)node[midway,above,fill=white,inner sep=1pt]{$(\frac12,\frac76)$};
+\end{scope}
+\end{tikzpicture}
+% 8: spring at time n
+\begin{tikzpicture}
+\frameboxof{3.98}
+\fill[pattern=north east lines,pattern color=graph](.59,1.14)rectangle(.95,2.94);
+\draw[line width=1pt](.95,1.14)--(.95,2.94);
+\draw[guide](.95,.57)--(.95,1.27) (10.95,.57)--(10.95,2.97) (12.95,.57)--(12.95,1.59);
+\draw[graph,line width=.98pt] (.95,2.05)--(1.57,2.05)--(1.57,2.385);
+\draw[graph,line width=.98pt]plot[domain=0:1,samples=461] ({1.57+10.58*\x-.21*sin(360*15*\x)},{2.05+.335*sin(360*15*\x+90)});
+\draw[graph,line width=.98pt] (12.15,2.385)--(12.15,2.05)--(12.95,2.05);
+\draw[graph,{Bar}-{Bar}](.95,.86)--(10.95,.86)node[midway,below=2pt]{$L=1.0\,\mathrm{m}$};
+\draw[amber,{Bar}-{Bar}](10.95,.86)--(12.95,.86)node[midway,below=2pt]{$0.2\,\mathrm{m}$};
+\draw[second,->] (12.95,2.85)--(9.92,2.85)node[midway,above]{$F_n=-20\,\mathrm{N}$};
+\draw[major,->] (12.95,2.85)--(15.57,2.85)node[midway,above]{$v_n=0.5\,\mathrm{m/s}$};
+\filldraw[draw=black,line width=.7pt,fill=indigo!13] (12.95,2.05)circle[radius=.435cm];
+\dotat{(12.95,2.05)}\node[right] at(13.43,2.05){$m=2\,\mathrm{kg}$};
+\node[above] at (.95,2.95){$O$};\node at(5.96,3.12){$k=100\,\mathrm{N/m}$};
+\node[below right] at (12.96,.84){$x_n=1.2\,\mathrm{m}$};
+\end{tikzpicture}
+% 9: forward vs symplectic Euler
+\begin{tikzpicture}
+\frameboxof{4.26}
+\begin{scope}[shift={(1.51,.69)},x=1.02cm,y=2.73cm]
+\foreach \y/\lab in {0/1.15,0.5/1.20,1/1.25}{\draw[light](0,\y)--(10,\y);\node[left] at(0,\y){$\lab$};}
+\draw[axis](0,-.04)--(0,1.18)node[right]{$x\ (\mathrm m)$};
+\foreach \x/\lab in {0/0,5/0.05,10/0.10}{\draw[light] (\x,-.03)--(\x,1.02);\node[below]at(\x,-.03){$\lab$};}
+\draw[guide] (10,0)--(10,1);
+\draw[second](0,.5)--(10,1)node[right=4pt]{显式欧拉 $1.2500$};
+\draw[major](0,.5)--(10,0)node[right=4pt]{半隐式欧拉 $1.1500$};
+\draw[black,dashed,line width=.95pt]plot[domain=0:10,samples=120] (\x,{-1.5+2*cos(4.0514234*\x)+.70710678*sin(4.0514234*\x)})node[right=4pt]{解析解 $1.1980$};
+\dotat{(0,.5)}\dotat[indigo]{(10,0)}\dotat[amber]{(10,1)}\dotat{(10,.479852)}
+\node[below right] at(6.53,-.04){$t-t_n\ (\mathrm s)$};
+\end{scope}
+\end{tikzpicture}
+% 10: folded sample
+\begin{tikzpicture}
+\frameboxof{5.28}
+\begin{scope}[shift={(4.26,.83)},scale=1.055]
+\input{fig/fold.tex}
+\draw[graph] (1.76,1.21)--(-.1,2.33)--(-1.28,2.33)node[midway,above,black]{平坦区};
+\draw[graph] (4.18,2.95)--(5.35,3.78)--(6.51,3.78)node[midway,above,black]{折痕线};
+\draw[graph] (5.98,1.21)--(8.02,1.52)--(9.2,1.52)node[midway,above,black]{孔边界};
+\end{scope}
+\end{tikzpicture}
+% 11: triangulation counterexample
+\begin{tikzpicture}
+\frameboxof{4.46}
+\foreach \i/\title in {0/{同一组 $82$ 个采样点},1/{直接剖分\quad $128$ 面},2/{保留孔洞\quad $114$ 面}}{
+\begin{scope}[shift={({.13+\i*5.8},.78)},scale=.855]
+\input{fig/hole\i.tex}
+\node at(3,-.58){\title};
+\end{scope}}
+\end{tikzpicture}
+% 12: IK two solutions
+\begin{tikzpicture}
+\frameboxof{6.69}
+\node[lbl] at(3.88,6.42){同一手部目标的两组解};
+\node[lbl] at(12.5,6.42){手的位置连续变化，肘部突然换侧};
+\begin{scope}[shift={(2.13,3.16)},x=.6cm,y=.6cm]
+\draw[guide] (0,0)--(6,0)node[midway,below,fill=white,inner sep=2pt]{$d=6$};
+\draw[guide] (3,4)--(3,-4);
+\draw[light] (3,0)--(3,.45)--(3.45,.45)--(3.45,0);
+\draw[major,line width=2.5pt] (0,0)--(3,4)node[midway,above left,black]{$5$}--(6,0)node[midway,above right,black]{$5$};
+\draw[second,line width=2.5pt] (0,0)--(3,-4)--(6,0);
+\foreach \x/\y in {0/0,6/0,3/4,3/-4}{\filldraw[fill=white,draw=black,line width=.95pt] (\x,\y)circle[radius=3.5pt];\dotat{(\x,\y)}}
+\node[left=3pt] at (0,0){肩 $S$};\node[right=3pt]at(6,0){手 $T$};
+\node[above=2pt] at(3,4){$E_+=(3,4)$};
+\node[below=2pt] at(3,-4){$E_-=(3,-4)$};
+\node[fill=white,inner sep=1pt]at(3,-2.22){相距 $8$};
+\end{scope}
+\begin{scope}[shift={(9.34,.78)},x=1.10cm,y=.53cm]
+\foreach \y in {-4,0,4}{\draw[light](0,\y+4.36)--(6,\y+4.36);\node[left] at(0,\y+4.36){$\y$};}
+\node[right]at(.1,9.29){肘部纵坐标 $y_E$};
+\draw[axis](0,-.04)--(0,9.15);
+\draw[axis](0,4.36)--(6.41,4.36);
+\foreach \i in {0,...,6}{\node[below] at(\i,-.09){$\i$};}
+\draw[major]plot[domain=0:6,samples=40] (\x,{4.36+sqrt(25-(2.7+.1*\x)^2)});
+\draw[second,dashed] plot[domain=0:3] (\x,{4.36+sqrt(25-(2.7+.1*\x)^2)})--(4,{4.36-sqrt(25-3.1^2)})--plot[domain=4:6] (\x,{4.36-sqrt(25-(2.7+.1*\x)^2)});
+\foreach \i in {0,...,6}{
+\hollow[indigo]{(\i,{4.36+sqrt(25-(2.7+.1*\i)^2)})}
+\ifnum\i<4 \dotat[amber]{(\i,{4.36+sqrt(25-(2.7+.1*\i)^2)})}
+\else \dotat[amber]{(\i,{4.36-sqrt(25-(2.7+.1*\i)^2)})}\fi}
+\node[indigo] at (4.96,7.16){保持同侧};
+\node[amber] at(1.76,2.05){切换分支};
+\draw[amber,->](1.8,2.55)--(3.51,3.66);
+\node[right] at (6.1,-.1){帧};
+\end{scope}
+\end{tikzpicture}
+\end{document}
