@@ -1,0 +1,14 @@
+# Exported & normalized by scripts/fetch_assets.py
+
+newmtl mat_0
+Ka 0.180000 0.180000 0.180000
+Kd 1.000000 1.000000 1.000000
+Ks 0.350000 0.350000 0.350000
+Ke 1.000000 1.000000 1.000000
+Ns 36.000
+illum 2
+map_Kd tex_00_mat0_albedo.png
+norm tex_01_mat0_normal.png
+map_Ke tex_02_mat0_emissive.png
+map_AO tex_03_mat0_ao.png
+map_Pr tex_04_mat0_metalrough.png

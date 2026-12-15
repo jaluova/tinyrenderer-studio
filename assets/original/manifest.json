@@ -1,0 +1,114 @@
+[
+  {
+    "key": "damaged_helmet",
+    "display_name": "Damaged Helmet (Khronos glTF Sample Asset)",
+    "filename": "DamagedHelmet.glb",
+    "url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/DamagedHelmet/glTF-Binary/DamagedHelmet.glb",
+    "source": "Khronos Group glTF-Sample-Assets",
+    "author": "ctxwing (2018)",
+    "license": "CC-BY 4.0 (Creative Commons Attribution 4.0 International)",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "access_date": "2026-11-24",
+    "size_bytes": 3773916,
+    "sha256": "a1e3b04de97b11de564ce6e53b95f02954a297f0008183ac63a4f5974f6b32d8",
+    "processed": {
+      "vertices_count": 14556,
+      "triangles_count": 15452,
+      "has_uv": true,
+      "has_normals": true,
+      "textures": [
+        "tex_00_mat0_albedo.png",
+        "tex_01_mat0_normal.png",
+        "tex_02_mat0_emissive.png",
+        "tex_03_mat0_ao.png",
+        "tex_04_mat0_metalrough.png"
+      ],
+      "center_offset": [
+        -0.002482,
+        1.1e-05,
+        -0.187155
+      ],
+      "scale_factor": 1.0,
+      "quality": {
+        "min_angle_mean_deg": 23.2924,
+        "min_angle_p5_deg": 4.8864,
+        "aspect_ratio_mean": 4.8554,
+        "aspect_ratio_p95": 7.3997,
+        "area_cv": 2.7022
+      }
+    }
+  },
+  {
+    "key": "apollo_lm",
+    "display_name": "Apollo Lunar Module (NASA 3D Resources)",
+    "filename": "Apollo_Lunar_Module.glb",
+    "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/Apollo%20Lunar%20Module/Apollo%20Lunar%20Module.glb",
+    "source": "NASA 3D Resources",
+    "author": "NASA",
+    "license": "Public Domain (NASA Media Usage Guidelines; free of copyright)",
+    "license_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+    "access_date": "2026-11-24",
+    "size_bytes": 716840,
+    "sha256": "379101dfcee399267addf771709107c35e826b0b9e5233272f123e4c8a585c4e",
+    "processed": {
+      "vertices_count": 64787,
+      "triangles_count": 97588,
+      "has_uv": true,
+      "has_normals": true,
+      "textures": [
+        "tex_00_mat2_albedo.png",
+        "tex_01_mat3_albedo.png",
+        "tex_02_mat11_albedo.png"
+      ],
+      "center_offset": [
+        -0.000808,
+        2.609027,
+        -0.002372
+      ],
+      "scale_factor": 0.311168,
+      "quality": {
+        "min_angle_mean_deg": 23.502,
+        "min_angle_p5_deg": 0.9091,
+        "aspect_ratio_mean": 14.5524,
+        "aspect_ratio_p95": 36.7048,
+        "area_cv": 13.6986
+      }
+    }
+  },
+  {
+    "key": "astronaut",
+    "display_name": "NASA Extravehicular Mobility Unit Astronaut",
+    "filename": "Astronaut.glb",
+    "url": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/Astronaut/Astronaut.glb",
+    "source": "NASA 3D Resources",
+    "author": "NASA Johnson Space Center / NASA 3D Resources",
+    "license": "Public Domain (NASA Media Usage Guidelines; free of copyright)",
+    "license_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+    "access_date": "2026-11-24",
+    "size_bytes": 762988,
+    "sha256": "d18c141410542b935113d1c25a9271d90c40d44015a64295b7b68a30f0ce2820",
+    "processed": {
+      "vertices_count": 19143,
+      "triangles_count": 6381,
+      "has_uv": true,
+      "has_normals": true,
+      "textures": [
+        "tex_00_mat0_albedo.png",
+        "tex_01_mat1_albedo.png"
+      ],
+      "center_offset": [
+        6.5e-05,
+        -5.2e-05,
+        0.000146
+      ],
+      "scale_factor": 0.026931,
+      "quality": {
+        "min_angle_mean_deg": 26.0446,
+        "min_angle_p5_deg": 6.472,
+        "aspect_ratio_mean": 2.5105,
+        "aspect_ratio_p95": 5.609,
+        "area_cv": 2.1916
+      }
+    }
+  }
+]
