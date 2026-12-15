@@ -1,0 +1,11 @@
+model_group,model_variant,method,target_param,vertices_count,triangles_count,render_time_1024_1x_ms,min_angle_mean_deg,min_angle_p5_deg,aspect_ratio_mean,aspect_ratio_p95,area_cv,hausdorff_max_units,hausdorff_rms_units,mean_point_to_face_dist_units,uv_drift_mean,uv_corrupt_pct,uv_status
+damaged_helmet,helmet_original,baseline,original (15452 tris),14556,15452,90.95,23.2924,4.8864,4.8538,7.3998,2.7022,0.000000,0.000000,0.000000,0.000000,0.00,original
+damaged_helmet,helmet_remesh_dense_uvproj,isotropic_remesh+uv_reproj,targetlen=1.3% (10 iters),14672,26896,102.10,41.1217,11.9836,1.5808,3.2877,0.4469,0.011329,0.001452,0.000609,0.016094,5.32,recovered_uvproj
+damaged_helmet,helmet_remesh_matched_raw,isotropic_remesh,targetlen=1.9% (raw UV),8613,15331,93.20,36.0967,7.5292,1.9668,4.9154,0.6433,0.028881,0.003188,0.001348,0.028675,30.12,degraded_raw
+damaged_helmet,helmet_remesh_matched_uvproj,isotropic_remesh+uv_reproj,targetlen=1.9% (UV reproj),8613,15331,95.13,36.0967,7.5292,1.9668,4.9154,0.6433,0.025648,0.003196,0.001343,0.014923,6.18,recovered_uvproj
+damaged_helmet,helmet_remesh_coarse_uvproj,isotropic_remesh+uv_reproj,targetlen=2.6% (10 iters),6219,10796,92.30,31.6251,5.9937,2.3937,6.1432,0.8720,0.038393,0.005389,0.002251,0.012891,7.02,recovered_uvproj
+damaged_helmet,helmet_qem_matched,qem_with_texture,target_faces=10796,6333,10796,88.81,25.3444,3.8391,5.8986,9.2320,2.2167,0.010946,0.001188,0.000379,0.009940,2.45,preserved_qem
+damaged_helmet,helmet_qem_low,qem_with_texture,target_faces=5000,3435,5000,83.04,24.6885,3.8465,3.4262,9.7779,1.8941,0.044982,0.006496,0.003858,0.045042,11.14,preserved_qem
+apollo_lm,apollo_original,baseline,original (97588 tris),64787,97588,57.39,23.5021,0.9091,13.1500,36.7036,13.6986,0.000000,0.000000,0.000000,NA,NA,original
+apollo_lm,apollo_remesh_1.5pct,isotropic_remesh,targetlen=1.5% (6 iters),26347,46467,36.47,23.0327,2.4747,6.3981,16.3491,1.4815,0.071701,0.005211,0.000636,NA,NA,degraded_raw
+apollo_lm,apollo_qem_30k,qem_with_texture,target_faces=30000,19078,29999,41.64,18.7769,0.3627,24.5387,91.5059,8.0705,0.053416,0.003395,0.000968,NA,NA,preserved_qem
