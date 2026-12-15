@@ -1,0 +1,36 @@
+# Build & virtual environments
+build/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+
+# Archives & large rendered media
+*.zip
+demo/*.mp4
+
+# LaTeX build artifacts
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+report/student_meta.tex
+
+# Remotion video studio dependencies & generated media caches
+video_studio/node_modules/
+video_studio/build/
+video_studio/out/
+video_studio/.work/
+video_studio/public/audio/
+video_studio/public/media/clips/
+video_studio/public/media/debug/
+video_studio/public/media/stills/
+video_studio/public/media/turntable/
+video_studio/public/media/turntable_3way/
+video_studio/public/media/v2/**/*.png
+video_studio/public/media/v2/*.png
+video_studio/public/media/v2/**/*.svg

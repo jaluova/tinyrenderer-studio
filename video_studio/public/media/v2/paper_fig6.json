@@ -1,0 +1,88 @@
+{
+  "pageWidth": 1654,
+  "pageHeight": 2339,
+  "plotBBox": {
+    "x0": 216,
+    "x1": 721,
+    "y0": 877,
+    "y1": 1287,
+    "width": 505,
+    "height": 410
+  },
+  "fig6CardBBox": {
+    "x": 146,
+    "y": 808,
+    "width": 1362,
+    "height": 584
+  },
+  "xDomain": [
+    21.0924,
+    44.5217
+  ],
+  "yDomain": [
+    -0.6,
+    7.66528
+  ],
+  "points": [
+    {
+      "variant": "helmet_original",
+      "label": "原版基准",
+      "x": 23.2924,
+      "y": 0.0,
+      "tris": 15452,
+      "uvCorruptPct": 0.0,
+      "renderMs": 90.95,
+      "color": "#2563EB"
+    },
+    {
+      "variant": "helmet_remesh_dense_uvproj",
+      "label": "重网格 1.3%",
+      "x": 41.1217,
+      "y": 1.452,
+      "tris": 26896,
+      "uvCorruptPct": 5.32,
+      "renderMs": 102.1,
+      "color": "#059669"
+    },
+    {
+      "variant": "helmet_remesh_matched_uvproj",
+      "label": "重网格 1.9%",
+      "x": 36.0967,
+      "y": 3.196,
+      "tris": 15331,
+      "uvCorruptPct": 6.18,
+      "renderMs": 95.13,
+      "color": "#D97706"
+    },
+    {
+      "variant": "helmet_remesh_coarse_uvproj",
+      "label": "重网格 2.6% (10.8k)",
+      "x": 31.6251,
+      "y": 5.389,
+      "tris": 10796,
+      "uvCorruptPct": 7.02,
+      "renderMs": 92.3,
+      "color": "#B45309"
+    },
+    {
+      "variant": "helmet_qem_matched",
+      "label": "QEM 10.8k",
+      "x": 25.3444,
+      "y": 1.188,
+      "tris": 10796,
+      "uvCorruptPct": 2.45,
+      "renderMs": 88.81,
+      "color": "#7C3AED"
+    },
+    {
+      "variant": "helmet_qem_low",
+      "label": "QEM 5k",
+      "x": 24.6885,
+      "y": 6.496,
+      "tris": 5000,
+      "uvCorruptPct": 11.14,
+      "renderMs": 83.04,
+      "color": "#DB2777"
+    }
+  ]
+}

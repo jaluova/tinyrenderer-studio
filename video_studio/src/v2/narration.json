@@ -1,0 +1,299 @@
+{
+  "model": "speech-2.6-turbo",
+  "voice_id": "Podcast_girl",
+  "default_speed": 1.04,
+  "audio_setting": {
+    "sample_rate": 32000,
+    "bitrate": 128000,
+    "format": "mp3",
+    "channel": 1
+  },
+  "language_boost": "Chinese",
+  "text_normalization_mode": "quality",
+  "pronunciation_dict": {
+    "tone": [
+      "1/w/W 分之一",
+      "1 − v/一减 V",
+      "QEM/Q E M",
+      "WASM/WebAssembly",
+      "SSAA/S S A A",
+      "Z-buffer/Z 缓冲",
+      "Hausdorff/豪斯多夫",
+      "Bresenham/布雷森汉姆",
+      "Blinn-Phong/布林冯",
+      "OBJ/O B J",
+      "PBR/P B R",
+      "UV/U V",
+      "CAD/C A D",
+      "SDL2/S D L 二"
+    ]
+  },
+  "cues": [
+    {
+      "cueId": "hook_1",
+      "shotId": "hook",
+      "offsetFrame": 140,
+      "maxFrames": 320,
+      "text": "这颗发光像素，其实是战损头盔面罩上的一处高光——没有 GPU，每个像素都由 CPU 一笔一笔算出来。"
+    },
+    {
+      "cueId": "l1_1",
+      "shotId": "l1_point",
+      "offsetFrame": 12,
+      "maxFrames": 142,
+      "text": "一切渲染，都从向帧缓冲写入一个像素开始。"
+    },
+    {
+      "cueId": "l2_1",
+      "shotId": "l2_line",
+      "offsetFrame": 12,
+      "maxFrames": 142,
+      "text": "不用浮点除法，纯整数加减就能连成直线。"
+    },
+    {
+      "cueId": "l3_1",
+      "shotId": "l3_triangle",
+      "offsetFrame": 14,
+      "maxFrames": 102,
+      "text": "三个顶点，围出一块区域。"
+    },
+    {
+      "cueId": "l3_2",
+      "shotId": "l3_triangle",
+      "offsetFrame": 122,
+      "maxFrames": 108,
+      "text": "逐个格子问一句：你在三条边的里面吗？"
+    },
+    {
+      "cueId": "l3_3",
+      "shotId": "l3_triangle",
+      "offsetFrame": 236,
+      "maxFrames": 156,
+      "text": "在里面的，就按到三个顶点的远近混合颜色。"
+    },
+    {
+      "cueId": "l4_1",
+      "shotId": "l4_mesh",
+      "offsetFrame": 14,
+      "maxFrames": 218,
+      "text": "把一万五千个三角形按同一套规则送进管线，轮廓就站起来了。"
+    },
+    {
+      "cueId": "l5_1",
+      "shotId": "l5_nozbuf",
+      "offsetFrame": 12,
+      "maxFrames": 142,
+      "text": "但不测深度，后画的三角形就会粗暴盖住先画的。"
+    },
+    {
+      "cueId": "l6_1",
+      "shotId": "l6_zbuf",
+      "offsetFrame": 14,
+      "maxFrames": 218,
+      "text": "给每个像素配一张深度草稿纸：只有更近才允许覆盖，前后次序立刻理清。"
+    },
+    {
+      "cueId": "l7_1",
+      "shotId": "l7_light",
+      "offsetFrame": 14,
+      "maxFrames": 218,
+      "text": "计算表面法线与半程向量，灰模瞬间有了受光体积与金属高光。"
+    },
+    {
+      "cueId": "l8_1",
+      "shotId": "l8_texture",
+      "offsetFrame": 14,
+      "maxFrames": 96,
+      "text": "加上贴图……嗯，好像哪里不太对。"
+    },
+    {
+      "cueId": "l8_2",
+      "shotId": "l8_texture",
+      "offsetFrame": 118,
+      "maxFrames": 114,
+      "text": "原点纵轴相反，做一次 1 − v 就复位。"
+    },
+    {
+      "cueId": "l9_1",
+      "shotId": "l9_normal",
+      "offsetFrame": 12,
+      "maxFrames": 142,
+      "text": "不加顶点，法线贴图让划痕立了起来。"
+    },
+    {
+      "cueId": "finale_1",
+      "shotId": "finale",
+      "offsetFrame": 8,
+      "maxFrames": 146,
+      "text": "九步通关：五通道渲染，单帧仅五十多毫秒。"
+    },
+    {
+      "cueId": "reveal_1",
+      "shotId": "reveal",
+      "offsetFrame": 24,
+      "maxFrames": 208,
+      "text": "刚才看到的每一帧，现在就能直接在浏览器里实时跑。"
+    },
+    {
+      "cueId": "studio_1",
+      "shotId": "studio_stage",
+      "offsetFrame": 14,
+      "maxFrames": 168,
+      "text": "核心跑进浏览器，拖拽旋转与打光全在本地完成。"
+    },
+    {
+      "cueId": "studio_2",
+      "shotId": "studio_stage",
+      "offsetFrame": 192,
+      "maxFrames": 160,
+      "text": "还能随时拉起 X-Ray 剖切，直接透视线框与法线通道。"
+    },
+    {
+      "cueId": "one_core_1",
+      "shotId": "one_core",
+      "offsetFrame": 16,
+      "maxFrames": 254,
+      "text": "一套零依赖 C++ 核心，同时驱动命令行实验、SDL2 桌面窗和网页工作台。"
+    },
+    {
+      "cueId": "code_1",
+      "shotId": "code_pipeline",
+      "offsetFrame": 16,
+      "maxFrames": 292,
+      "text": "先在四维齐次空间沿近平面裁剪，守住 W 大于零的投影安全线。"
+    },
+    {
+      "cueId": "code_2",
+      "shotId": "code_pipeline",
+      "offsetFrame": 336,
+      "maxFrames": 292,
+      "text": "光栅化算出重心权重后，先乘 1/w 做双曲校正，消除远近透视扭曲。"
+    },
+    {
+      "cueId": "code_3",
+      "shotId": "code_pipeline",
+      "offsetFrame": 656,
+      "maxFrames": 292,
+      "text": "再通过切线空间矩阵扰动法线，让光线与半程向量共同决定每一处高光。"
+    },
+    {
+      "cueId": "r1_1",
+      "shotId": "r1_persp",
+      "offsetFrame": 10,
+      "maxFrames": 135,
+      "text": "来找茬：棋盘格为什么在中间折弯了？"
+    },
+    {
+      "cueId": "r1_2",
+      "shotId": "r1_persp",
+      "offsetFrame": 160,
+      "maxFrames": 152,
+      "text": "忽略透视深度必然扭曲，插值前必须先乘 1/w。"
+    },
+    {
+      "cueId": "r2_1",
+      "shotId": "r2_clip",
+      "offsetFrame": 8,
+      "maxFrames": 96,
+      "text": "第二题，哪一片跨过了近平面？"
+    },
+    {
+      "cueId": "r2_2",
+      "shotId": "r2_clip",
+      "offsetFrame": 114,
+      "maxFrames": 118,
+      "text": "穿过近平面不能硬丢，切一刀再重组。"
+    },
+    {
+      "cueId": "lab_1",
+      "shotId": "lab_clip",
+      "offsetFrame": 8,
+      "maxFrames": 106,
+      "text": "消融对比也能在网页实验室亲手拉着看。"
+    },
+    {
+      "cueId": "r3_1",
+      "shotId": "r3_uv",
+      "offsetFrame": 10,
+      "maxFrames": 120,
+      "text": "第三题：重网格后的头盔，发光环怎么糊了？"
+    },
+    {
+      "cueId": "r3_2",
+      "shotId": "r3_uv",
+      "offsetFrame": 142,
+      "maxFrames": 136,
+      "text": "岛约束重投影，把错位率压到 6.18%。"
+    },
+    {
+      "cueId": "r3_3",
+      "shotId": "r3_uv",
+      "offsetFrame": 288,
+      "maxFrames": 104,
+      "text": "贴图修好了，那几何上谁更像原版？"
+    },
+    {
+      "cueId": "arena_1",
+      "shotId": "arena_intro",
+      "offsetFrame": 10,
+      "maxFrames": 220,
+      "text": "同样 10,796 个面，上同一套渲染器同台旋转。"
+    },
+    {
+      "cueId": "score_1",
+      "shotId": "scoreboard",
+      "offsetFrame": 18,
+      "maxFrames": 214,
+      "text": "规则度虽然输了，但几何误差低了四点五倍，UV 漂移更少、耗时更短，保真度大胜。"
+    },
+    {
+      "cueId": "paper_1",
+      "shotId": "paper_alive",
+      "offsetFrame": 14,
+      "maxFrames": 94,
+      "text": "报告里的这张图，"
+    },
+    {
+      "cueId": "paper_2",
+      "shotId": "paper_alive",
+      "offsetFrame": 116,
+      "maxFrames": 114,
+      "text": "每个点都是一次真实的 CPU 渲染实验。"
+    },
+    {
+      "cueId": "paper_3",
+      "shotId": "paper_alive",
+      "offsetFrame": 240,
+      "maxFrames": 152,
+      "text": "同样 10,796 个面，QEM 的几何误差低了 4.5 倍。"
+    },
+    {
+      "cueId": "analytics_1",
+      "shotId": "analytics_clip",
+      "offsetFrame": 8,
+      "maxFrames": 106,
+      "text": "鼠标悬停，就能直接对比每一维指标。"
+    },
+    {
+      "cueId": "apollo_1",
+      "shotId": "apollo",
+      "offsetFrame": 10,
+      "maxFrames": 142,
+      "text": "登月舱上，QEM 少用一万六千面，天线梯架完好。"
+    },
+    {
+      "cueId": "trio_1",
+      "shotId": "trio",
+      "offsetFrame": 18,
+      "maxFrames": 292,
+      "text": "纯 CPU 核心、六页技术报告与在线工作台全部就绪——扫码，亲自转一转。"
+    },
+    {
+      "cueId": "outro_1",
+      "shotId": "outro",
+      "offsetFrame": 10,
+      "maxFrames": 108,
+      "text": "从一颗像素开始，在 CPU 里算完整个世界。"
+    }
+  ]
+}

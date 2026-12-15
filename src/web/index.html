@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TinyRenderer Studio · 纯 CPU 软光栅工作台</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2314151a'/%3E%3Cpath d='M32 10L51 21v22L32 54 13 43V21z' fill='%236378ff' fill-opacity='0.22' stroke='%23f4f4f5' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M32 32l19-11M32 32v22M32 32L13 21' stroke='%236378ff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand" title="全部三角面裁剪、透视插值、深度缓冲与材质着色均由 C++17 编译为 WebAssembly 在 CPU 上逐像素计算，仅通过 Canvas 2D putImageData 输出，未使用任何 WebGL / GPU 渲染管线">
+      <div class="brand-emblem" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="12,2.5 20,7 12,11.5 4,7" fill="#6378ff" fill-opacity="0.28" stroke="none" />
+          <path d="M12 2.5L20 7v10l-8 4.5L4 17V7l8-4.5z" />
+          <path d="M12 11.5L20 7" stroke="#6378ff" />
+          <path d="M12 11.5V21.5" stroke="#6378ff" />
+          <path d="M12 11.5L4 7" />
+        </svg>
+      </div>
+      <div class="brand-copy">
+        <h1>TinyRenderer</h1>
+        <span class="brand-sub">纯 CPU 软光栅工作台</span>
+      </div>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="工作区切换">
+      <button class="tab-btn active" data-tab="live" role="tab" aria-selected="true">
+        3D 渲染舞台
+      </button>
+      <button class="tab-btn" data-tab="lab" role="tab" aria-selected="false">
+        算法对比实验
+      </button>
+      <button class="tab-btn" data-tab="analytics" role="tab" aria-selected="false">
+        数据与性能看板
+      </button>
+    </nav>
+
+    <div class="topbar-actions">
+      <button id="btn-cmdk" class="top-btn cmdk-trigger" type="button" title="打开快捷命令面板 (Cmd/Ctrl + K)">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7.5" />
+          <path d="M20 20l-3.8-3.8" />
+        </svg>
+        <span>搜索命令</span>
+        <kbd>⌘K</kbd>
+      </button>
+
+      <button id="btn-theme" class="top-btn icon-only" type="button" title="切换深色 / 浅色模式" aria-label="切换深色或浅色主题">
+        <svg id="icon-sun" class="hidden" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+        </svg>
+        <svg id="icon-moon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z" />
+        </svg>
+      </button>
+
+      <button id="btn-tour" class="top-btn accent-subtle" type="button" title="开启聚光灯交互式操作指南">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.5" />
+          <path d="M9.5 9.2a2.7 2.7 0 0 1 5.1.9c0 1.8-2.6 2.3-2.6 3.9" />
+          <circle cx="12" cy="17.2" r="0.6" fill="currentColor" stroke="none" />
+        </svg>
+        <span>操作指南</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== TAB 1: 3D RENDERING STAGE & WORKBENCH ==================== -->
+  <main id="tab-live" class="workspace active">
+    <section class="viewport-stage" id="viewport-stage">
+      <div class="stage-vignette" aria-hidden="true"></div>
+
+      <canvas id="viewport" width="760" height="684"></canvas>
+
+      <div id="stage-grid" class="stage-grid hidden" aria-hidden="true">
+        <span class="grid-v v1"></span>
+        <span class="grid-v v2"></span>
+        <span class="grid-h h1"></span>
+        <span class="grid-h h2"></span>
+      </div>
+
+      <!-- Live 3D X-Ray Split Overlay -->
+      <div id="xray-overlay" class="xray-overlay hidden">
+        <div id="xray-label-l" class="xray-badge left">
+          <span class="xb-tag">左</span>
+          <span id="xray-label-l-txt">真实着色</span>
+        </div>
+        <div id="xray-label-r" class="xray-badge right">
+          <span class="xb-tag accent">右</span>
+          <span id="xray-label-r-txt">线框叠加</span>
+        </div>
+        <div id="xray-divider" class="xray-divider" style="--xray: 50%;">
+          <div class="xray-handle" title="左右拖动切分实时渲染通道">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 17l-5-5 5-5" />
+              <path d="M15 7l5 5-5 5" />
+            </svg>
+          </div>
+        </div>
+        <div id="xray-pass-picker" class="xray-pass-picker" role="group" aria-label="右侧剖切通道">
+          <span class="xpp-title">右侧通道</span>
+          <button class="xpp-btn active" data-xray-pass="wire_overlay" type="button">线框叠加</button>
+          <button class="xpp-btn" data-xray-pass="normal" type="button">法线方向</button>
+          <button class="xpp-btn" data-xray-pass="wireframe" type="button">纯线框</button>
+          <button class="xpp-btn" data-xray-pass="depth" type="button">深度图</button>
+          <button class="xpp-btn" data-xray-pass="no_normal" type="button">关法线图</button>
+        </div>
+      </div>
+
+      <!-- Drag-and-Drop Overlay -->
+      <div id="drop-overlay" class="drop-overlay hidden" aria-hidden="true">
+        <div class="drop-card">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 16V4" />
+            <path d="M7 9l5-5 5 5" />
+            <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+          </svg>
+          <div class="drop-title">松开鼠标，载入本地三维模型</div>
+          <div class="drop-sub">支持同时拖入 .obj、.mtl 与贴图文件，100% 本地 CPU 解析渲染</div>
+        </div>
+      </div>
+
+      <!-- Top-left Compact Telemetry + Frame Sparkline -->
+      <div class="hud-top-left" aria-live="polite">
+        <div class="telemetry-bar" id="hud-stats">
+          <span class="tb-item"><span class="k">耗时</span><strong class="v" id="stat-time">-- ms</strong></span>
+          <span class="tb-sep" aria-hidden="true"></span>
+          <span class="tb-item"><span class="k">帧率</span><strong class="v" id="stat-fps">-- FPS</strong></span>
+          <span class="tb-sep" aria-hidden="true"></span>
+          <span class="tb-item"><span class="k">面数</span><strong class="v" id="stat-tris-short">--</strong></span>
+          <span class="tb-sep" aria-hidden="true"></span>
+          <span class="quality-pill" title="交互拖拽时默认启用流畅分辨率，松手 180ms 后自动升级高清成图；可在「舞台与画质」中改为始终高清">
+            <span id="stat-quality-dot" class="q-dot crisp"></span>
+            <span id="stat-quality-txt">高清</span>
+          </span>
+          <button id="btn-stats-more" class="stats-more-btn" type="button" aria-expanded="false" aria-controls="stats-detail">详情</button>
+        </div>
+
+        <div id="stats-detail" class="stats-detail hidden">
+          <div class="sd-grid">
+            <div class="sd-item"><span>画布尺寸</span><strong id="stat-res">--</strong></div>
+            <div class="sd-item"><span>顶点数</span><strong id="stat-verts">--</strong></div>
+            <div class="sd-item" title="输入总面数 → 视锥裁剪后 → 剔除背面后实际绘制面数"><span>管线流转</span><strong id="stat-tris">--</strong></div>
+            <div class="sd-item"><span>着色像素</span><strong id="stat-frags">--</strong></div>
+          </div>
+          <div class="sparkline-block">
+            <div class="sparkline-head">
+              <span>CPU 帧耗时曲线（最近 30 帧）</span>
+              <strong id="sparkline-meta">-- ms</strong>
+            </div>
+            <svg id="frame-sparkline" width="212" height="36" viewBox="0 0 212 36" aria-hidden="true"></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top-center Transient Light Drag HUD -->
+      <div id="light-hud" class="light-hud hidden" aria-live="polite">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M2 12h2M20 12h2" />
+        </svg>
+        <span id="light-hud-text">主光源 · 方位 37° · 高度 35°</span>
+      </div>
+
+      <!-- Top-right Sidebar Collapse / Expand Toggle -->
+      <button id="btn-sidebar-toggle" class="stage-float-btn" type="button" aria-expanded="true" title="收起或展开右侧工作台 (快捷键 [)">
+        <svg id="icon-panel-toggle" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <path d="M15 4v16" />
+        </svg>
+        <span id="sidebar-toggle-txt">收起面板</span>
+      </button>
+
+      <!-- Bottom-left Interactive 3D Axis Orientation Gizmo -->
+      <div id="axis-gizmo" class="axis-gizmo" title="点击坐标轴端点可平滑切换标准视角">
+        <svg id="axis-svg" viewBox="-40 -40 80 80" width="76" height="76" role="img" aria-label="三维坐标轴方向球"></svg>
+      </div>
+
+      <!-- Bottom-center Stage Action Dock -->
+      <div class="action-dock" role="toolbar" aria-label="舞台工具栏">
+        <button id="btn-turntable" class="dock-btn" type="button" title="自动旋转展示 (快捷键 Space)">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <path d="M21 3v6h-6" />
+          </svg>
+          <span>自动旋转</span>
+        </button>
+
+        <button id="btn-light-mode" class="dock-btn" type="button" title="开启后拖拽画面直接调整主光源方向；也可按住 Alt 键随时打光 (快捷键 L)">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <span>舞台打光</span>
+        </button>
+
+        <button id="btn-xray" class="dock-btn" type="button" title="实时双通道分屏剖切对比，如左半真实着色、右半线框或法线 (快捷键 X)">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="2" />
+            <path d="M12 4v16" />
+            <path d="M12 9h6M12 13h4" opacity="0.6" />
+          </svg>
+          <span>X-Ray 剖切</span>
+        </button>
+
+        <button id="btn-ssaa-quick" class="dock-btn" type="button" title="静止时启用 2×2 超采样抗锯齿 (快捷键 S)">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 20L20 4" />
+            <path d="M4 13l9-9M11 20l9-9" opacity="0.55" />
+          </svg>
+          <span>2× 抗锯齿</span>
+        </button>
+
+        <button id="btn-reset" class="dock-btn" type="button" title="重置镜头与管线参数 (快捷键 R)">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M3 12h3M18 12h3M12 3v3M12 18v3" />
+          </svg>
+          <span>重置</span>
+        </button>
+
+        <button id="btn-snapshot" class="dock-btn primary" type="button" title="导出当前 CPU 渲染画面为 PNG">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12" />
+            <path d="M7 10l5 5 5-5" />
+            <path d="M5 19h14" />
+          </svg>
+          <span>截图</span>
+        </button>
+      </div>
+
+      <div id="loading-overlay" class="loading-overlay">
+        <div class="spinner"></div>
+        <div id="loading-text">正在初始化 C++17 WASM 软光栅内核...</div>
+      </div>
+    </section>
+
+    <div id="sidebar-resizer" class="sidebar-resizer" role="separator" aria-orientation="vertical" aria-label="拖动调整工作台宽度" title="左右拖动调整工作台宽度"></div>
+
+    <aside id="inspector-sidebar" class="sidebar">
+      <!-- 1. 快速体验 -->
+      <section class="panel-section">
+        <div class="sec-head">
+          <h2>快速体验</h2>
+          <span class="sec-hint">一键演示</span>
+        </div>
+        <div class="demo-grid" id="demo-grid">
+          <button class="demo-chip active" data-demo="hero" type="button">
+            <span class="dc-title">高清默认头盔</span>
+            <span class="dc-sub">完整 PBR 与法线细节</span>
+          </button>
+          <button class="demo-chip" data-demo="uv_tear" type="button">
+            <span class="dc-title">重网格贴图撕裂</span>
+            <span class="dc-sub">观察面罩 UV 变形</span>
+          </button>
+          <button class="demo-chip" data-demo="no_normal" type="button">
+            <span class="dc-title">关闭法线贴图</span>
+            <span class="dc-sub">对比金属划痕凹凸</span>
+          </button>
+          <button class="demo-chip" data-demo="no_persp" type="button">
+            <span class="dc-title">关闭透视校正</span>
+            <span class="dc-sub">观察棋盘格弯曲畸变</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. 模型与版本（精简摘要 + 跳转到数据看板） -->
+      <section class="panel-section">
+        <div class="sec-head">
+          <h2>模型与版本</h2>
+          <button id="btn-goto-analytics" class="link-btn" type="button">数据看板 →</button>
+        </div>
+
+        <label for="model-select" class="sr-only">选择三维模型或验证场景</label>
+        <select id="model-select" class="select-input">
+          <optgroup label="战损科幻头盔（Khronos 基准 · CC-BY 4.0）">
+            <option value="helmet_original" selected>原版基准网格（1.55 万面）</option>
+            <option value="helmet_remesh_dense_uvproj">加密重网格 1.3% + 重投影（2.69 万面）</option>
+            <option value="helmet_remesh_matched_raw">重网格 1.9% · 直接采样（贴图撕裂）</option>
+            <option value="helmet_remesh_matched_uvproj">重网格 1.9% + UV 重投影（1.53 万面）</option>
+            <option value="helmet_remesh_coarse_uvproj">轻量重网格 2.6%（1.08 万面）</option>
+            <option value="helmet_qem_matched">QEM 纹理保真（1.08 万面）</option>
+            <option value="helmet_qem_low">QEM 极限减面 -67.6%（5,000 面）</option>
+          </optgroup>
+          <optgroup label="阿波罗登月舱（NASA 公开 CAD）">
+            <option value="apollo_original">阿波罗原版 CAD（9.76 万面）</option>
+            <option value="apollo_remesh_1.5pct">阿波罗重网格 1.5%（4.65 万面）</option>
+            <option value="apollo_qem_30k">阿波罗 QEM 保边（3.00 万面）</option>
+          </optgroup>
+          <optgroup label="经典算法原理验证场景">
+            <option value="synth_ramp">透视斜坡（1/w 透视校正验证）</option>
+            <option value="synth_zbuffer">交叉平板（Z-Buffer 深度测试验证）</option>
+            <option value="synth_clip">穿屏通道（齐次近裁剪面验证）</option>
+          </optgroup>
+        </select>
+
+        <div id="quick-metric-strip" class="quick-metric-strip">
+          <span class="qm-pill" id="qm-tris">15,452 面</span>
+          <span class="qm-pill" id="qm-err">RMS 0.0000</span>
+          <span class="qm-pill good" id="qm-uv">贴图偏移 0.00%</span>
+        </div>
+
+        <p id="scene-caption" class="scene-caption">
+          左右拖拽旋转观察战损头盔：金属划痕凹凸与面罩全息发光，均由 C++ 在 CPU 上逐像素直接算出。
+        </p>
+
+        <div class="upload-wrap">
+          <label for="obj-upload" class="upload-btn">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 15V4" />
+              <path d="M7 9l5-5 5 5" />
+              <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+            </svg>
+            <span>导入本地 OBJ / MTL / 贴图（支持直接拖入舞台）</span>
+          </label>
+          <input id="obj-upload" type="file" multiple accept=".obj,.mtl,.png,.jpg,.jpeg,.tga,.bmp" hidden />
+          <div id="upload-status" class="upload-hint">所有数据均在浏览器本地计算，不上传服务器</div>
+        </div>
+      </section>
+
+      <!-- 3. 画面显示模式 -->
+      <section class="panel-section">
+        <div class="sec-head">
+          <h2>显示模式</h2>
+          <span class="sec-hint">快捷键 1–7</span>
+        </div>
+        <div class="mode-pills" id="mode-grid">
+          <button class="mode-btn active" data-mode="0" type="button">真实着色</button>
+          <button class="mode-btn" data-mode="1" type="button">纯线框</button>
+          <button class="mode-btn" data-mode="2" type="button">线框叠加</button>
+          <button class="mode-btn" data-mode="3" type="button">法线方向</button>
+          <button class="mode-btn" data-mode="4" type="button">UV 坐标</button>
+          <button class="mode-btn" data-mode="5" type="button">棋盘格</button>
+          <button class="mode-btn" data-mode="6" type="button">深度图</button>
+        </div>
+        <p id="mode-desc" class="mode-desc">综合基础颜色、法线凹凸与 Blinn-Phong 高光生成的最终着色画面。</p>
+      </section>
+
+      <!-- 4. 舞台与画质（镜头机位、拖拽降采样解释开关、三分构图线） -->
+      <section class="panel-section">
+        <details id="sec-stage" class="acc-details">
+          <summary class="acc-summary">
+            <span class="acc-title">舞台与画质</span>
+            <span class="acc-right">
+              <span class="acc-meta">机位 · 构图 · 流畅度</span>
+              <svg class="acc-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </span>
+          </summary>
+          <div class="acc-body stage-controls">
+            <div class="sub-label">镜头预设（平滑过渡）</div>
+            <div class="cam-preset-row" id="cam-presets">
+              <button class="mini-pill" data-cam="front" type="button">正面特写</button>
+              <button class="mini-pill" data-cam="hero45" type="button">45° 展示</button>
+              <button class="mini-pill" data-cam="top" type="button">顶视轮廓</button>
+              <button class="mini-pill" data-cam="back" type="button">背面装甲</button>
+            </div>
+
+            <div class="sub-label">拖拽渲染策略</div>
+            <div class="seg-pair" id="drag-quality-seg" role="group" aria-label="拖拽渲染策略">
+              <button class="seg-opt active" data-dq="smooth" type="button">流畅优先（推荐）</button>
+              <button class="seg-opt" data-dq="crisp" type="button">始终高清（更慢）</button>
+            </div>
+            <p class="tiny-hint">开启「流畅优先」时，转动视角暂用低像素预览以保证跟手帧率，松手 0.18 秒后自动升采样至清晰画面。</p>
+
+            <label class="switch-row compact-top">
+              <span class="sr-text">
+                <span class="sr-title">三分构图辅助线 <kbd>G</kbd></span>
+                <span class="sr-desc">在舞台叠加三等分参考线辅助构图截屏</span>
+              </span>
+              <span class="switch">
+                <input type="checkbox" id="flag-grid" />
+                <span class="slider-track"></span>
+              </span>
+            </label>
+          </div>
+        </details>
+      </section>
+
+      <!-- 5. 渲染管线开关（折叠） -->
+      <section class="panel-section">
+        <details id="sec-pipeline" class="acc-details">
+          <summary class="acc-summary">
+            <span class="acc-title">渲染管线开关</span>
+            <span class="acc-right">
+              <span class="acc-meta">原理演示</span>
+              <svg class="acc-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </span>
+          </summary>
+          <div class="acc-body switch-list">
+            <label class="switch-row">
+              <span class="sr-text">
+                <span class="sr-title">透视校正插值 <kbd>P</kbd></span>
+                <span class="sr-desc">防止倾斜表面贴图与棋盘格弯曲畸变</span>
+              </span>
+              <span class="switch">
+                <input type="checkbox" id="flag-persp" checked />
+                <span class="slider-track"></span>
+              </span>
+            </label>
+
+            <label class="switch-row">
+              <span class="sr-text">
+                <span class="sr-title">像素深度测试 <kbd>Z</kbd></span>
+                <span class="sr-desc">按像素前后距离遮挡，正确处理穿插模型</span>
+              </span>
+              <span class="switch">
+                <input type="checkbox" id="flag-zbuf" checked />
+                <span class="slider-track"></span>
+              </span>
+            </label>
+
+            <label class="switch-row">
+              <span class="sr-text">
+                <span class="sr-title">切线法线贴图 <kbd>N</kbd></span>
+                <span class="sr-desc">用贴图模拟划痕凹凸细节，不增加三角面</span>
+              </span>
+              <span class="switch">
+                <input type="checkbox" id="flag-normal" checked />
+                <span class="slider-track"></span>
+              </span>
+            </label>
+
+            <label class="switch-row">
+              <span class="sr-text">
+                <span class="sr-title">背面自动剔除 <kbd>C</kbd></span>
+                <span class="sr-desc">跳过背对镜头的三角面，显著提升速度</span>
+              </span>
+              <span class="switch">
+                <input type="checkbox" id="flag-cull" checked />
+                <span class="slider-track"></span>
+              </span>
+            </label>
+
+            <label class="switch-row">
+              <span class="sr-text">
+                <span class="sr-title">双线性纹理过滤 <kbd>F</kbd></span>
+                <span class="sr-desc">平滑混合邻近像素，消除近距离锯齿方块</span>
+              </span>
+              <span class="switch">
+                <input type="checkbox" id="flag-bilinear" checked />
+                <span class="slider-track"></span>
+              </span>
+            </label>
+
+            <label class="switch-row">
+              <span class="sr-text">
+                <span class="sr-title">贴图 V 轴翻转 <kbd>V</kbd></span>
+                <span class="sr-desc">对齐 OBJ 模型与图片文件垂直坐标系</span>
+              </span>
+              <span class="switch">
+                <input type="checkbox" id="flag-flipv" checked />
+                <span class="slider-track"></span>
+              </span>
+            </label>
+
+            <label class="switch-row">
+              <span class="sr-text">
+                <span class="sr-title">2×2 超采样抗锯齿 <kbd>S</kbd></span>
+                <span class="sr-desc">静止时以 4 倍像素计算再平滑边缘</span>
+              </span>
+              <span class="switch">
+                <input type="checkbox" id="flag-ssaa" />
+                <span class="slider-track"></span>
+              </span>
+            </label>
+          </div>
+        </details>
+      </section>
+
+      <!-- 6. 光照与镜头（折叠） -->
+      <section class="panel-section">
+        <details id="sec-lighting" class="acc-details">
+          <summary class="acc-summary">
+            <span class="acc-title">光照与镜头</span>
+            <span class="acc-right">
+              <span class="acc-meta">实时调节</span>
+              <svg class="acc-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </span>
+          </summary>
+          <div class="acc-body slider-list">
+            <div class="slider-row">
+              <label for="sl-az">主光方位</label>
+              <input type="range" id="sl-az" min="-180" max="180" step="1" value="37" />
+              <span class="val" id="val-az">37°</span>
+            </div>
+            <div class="slider-row">
+              <label for="sl-el">主光高度</label>
+              <input type="range" id="sl-el" min="-75" max="85" step="1" value="35" />
+              <span class="val" id="val-el">35°</span>
+            </div>
+            <div class="slider-row">
+              <label for="sl-amb">环境光</label>
+              <input type="range" id="sl-amb" min="0" max="0.8" step="0.02" value="0.24" />
+              <span class="val" id="val-amb">0.24</span>
+            </div>
+            <div class="slider-row">
+              <label for="sl-spec">高光强度</label>
+              <input type="range" id="sl-spec" min="0" max="1.5" step="0.05" value="0.50" />
+              <span class="val" id="val-spec">0.50</span>
+            </div>
+            <div class="slider-row">
+              <label for="sl-fill">补光强度</label>
+              <input type="range" id="sl-fill" min="0" max="0.8" step="0.02" value="0.28" />
+              <span class="val" id="val-fill">0.28</span>
+            </div>
+            <div class="slider-row">
+              <label for="sl-fov">镜头广角</label>
+              <input type="range" id="sl-fov" min="25" max="80" step="1" value="45" />
+              <span class="val" id="val-fov">45°</span>
+            </div>
+            <p class="tiny-hint">提示：开启底部「舞台打光」或按住 Alt 拖拽舞台，可直接环绕模型布光。</p>
+          </div>
+        </details>
+      </section>
+    </aside>
+  </main>
+
+  <!-- ==================== TAB 2: EDITORIAL SPLIT-CURTAIN LAB ==================== -->
+  <section id="tab-lab" class="lab-workspace">
+    <div class="curtain-stage-wrap">
+      <div class="curtain-stage" id="curtain-stage" style="--split: 50%;">
+        <img id="curtain-img-right" class="curtain-img right" alt="右侧对照渲染图" />
+        <img id="curtain-img-left" class="curtain-img left" alt="左侧对照渲染图" />
+        <div class="curtain-label left">
+          <span class="tag-a" aria-hidden="true">A</span>
+          <span id="curtain-label-left">轻量重网格 2.6%</span>
+        </div>
+        <div class="curtain-label right">
+          <span class="tag-b" aria-hidden="true">B</span>
+          <span id="curtain-label-right">QEM 纹理保真</span>
+        </div>
+        <div class="curtain-divider" id="curtain-divider">
+          <div class="curtain-handle" title="按住左右拖动以对比细节">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 17l-5-5 5-5" />
+              <path d="M15 7l5 5-5 5" />
+            </svg>
+          </div>
+        </div>
+      </div>
+      <div class="curtain-caption">
+        左右拖动中线对比 1024×1024 纯 CPU 渲染细节 · 当前分界 <strong id="curtain-pct">50%</strong>
+      </div>
+    </div>
+
+    <aside class="lab-sidebar">
+      <section class="panel-section">
+        <div class="sec-head">
+          <h2>精选对比实验</h2>
+          <span class="sec-hint">Phase 2 结论</span>
+        </div>
+        <div class="preset-grid" id="lab-presets"></div>
+      </section>
+
+      <section class="panel-section">
+        <div class="sec-head">
+          <h2>观察结论</h2>
+        </div>
+        <p id="lab-note" class="lab-note">
+          拖动左侧竖线，即可在同像素对齐视角下对比不同网格算法与管线开关的效果差异。
+        </p>
+      </section>
+
+      <section class="panel-section">
+        <div class="sec-head">
+          <h2>核心指标对比</h2>
+          <span class="sec-hint">↑ 越高越好 · ↓ 越低越好</span>
+        </div>
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>评测指标</th>
+              <th id="th-left">左图 (A)</th>
+              <th id="th-right">右图 (B)</th>
+            </tr>
+          </thead>
+          <tbody id="lab-compare-tbody"></tbody>
+        </table>
+      </section>
+
+      <section class="panel-section">
+        <details id="sec-custom-pair" class="acc-details">
+          <summary class="acc-summary">
+            <span class="acc-title">自由组合对比</span>
+            <span class="acc-right">
+              <span class="acc-meta">任意模型 × 通道</span>
+              <svg class="acc-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </span>
+          </summary>
+          <div class="acc-body custom-pair-stack">
+            <div class="field-row">
+              <label for="lab-left-select">左侧模型 (A)</label>
+              <select id="lab-left-select" class="select-input"></select>
+            </div>
+            <div class="field-row">
+              <label for="lab-right-select">右侧模型 (B)</label>
+              <select id="lab-right-select" class="select-input"></select>
+            </div>
+            <div class="field-row">
+              <label for="lab-view-select">对比渲染通道</label>
+              <select id="lab-view-select" class="select-input">
+                <option value="shaded" selected>真实着色（PBR）</option>
+                <option value="wireframe_overlay">线框叠加（网格结构）</option>
+                <option value="normal">法线方向（表面朝向）</option>
+                <option value="uv_checker">UV 棋盘格（贴图拉伸）</option>
+              </select>
+            </div>
+            <div class="slider-row">
+              <label for="curtain-range">分界位置</label>
+              <input type="range" id="curtain-range" min="2" max="98" value="50" />
+              <span class="val" id="curtain-pct-side">50%</span>
+            </div>
+          </div>
+        </details>
+      </section>
+    </aside>
+  </section>
+
+  <!-- ==================== TAB 3: DATA & PERFORMANCE ANALYTICS ==================== -->
+  <section id="tab-analytics" class="analytics-workspace">
+    <div class="analytics-inner">
+      <div class="analytics-header">
+        <div>
+          <div class="analytics-eyebrow">PHASE 2 · QUANTITATIVE BENCHMARK</div>
+          <h2>网格质量与纯 CPU 性能看板</h2>
+          <p class="analytics-sub">悬停或点选任意节点，实时联动右侧实拍缩略图与五维能力指纹 · 点击节点直达 3D 渲染舞台</p>
+        </div>
+        <div class="filter-tabs" id="analytics-filter" role="group" aria-label="模型分组筛选">
+          <button class="filter-btn active" data-filter="all" type="button">全部 · 10</button>
+          <button class="filter-btn" data-filter="damaged_helmet" type="button">战损头盔 · 7</button>
+          <button class="filter-btn" data-filter="apollo_lm" type="button">阿波罗登月舱 · 3</button>
+        </div>
+      </div>
+
+      <!-- Hairline 4-Cell Metric Ribbon -->
+      <div class="metric-ribbon" id="analytics-kpis"></div>
+
+      <!-- Asymmetric Bento Hero: Trajectory Pareto + Live Render & 5-Axis Radar Spotlight -->
+      <div class="hero-bento">
+        <div class="bento-card pareto-card">
+          <div class="chart-head">
+            <div>
+              <h3>算法权衡帕累托轨迹图</h3>
+              <p>连线展示同一资产从原版分别演化至「重网格」与「QEM」的指标走向 · 圆环面积映射三角面数</p>
+            </div>
+            <div class="chart-legend">
+              <span class="lg-item"><i class="lg-dot baseline"></i>原版基准</span>
+              <span class="lg-item"><i class="lg-dot remesh"></i>均匀重网格轨迹</span>
+              <span class="lg-item"><i class="lg-dot raw"></i>未修复 UV</span>
+              <span class="lg-item"><i class="lg-dot qem"></i>QEM 简化轨迹</span>
+            </div>
+          </div>
+          <div id="chart-scatter" class="chart-host tall"></div>
+        </div>
+
+        <div class="bento-card spotlight-card" id="variant-spotlight"></div>
+      </div>
+
+      <!-- Precision Track Charts -->
+      <div class="subcharts-grid">
+        <div class="bento-card">
+          <div class="chart-head">
+            <div>
+              <h3>贴图漂移率 (&gt;10px) 与 UV 重投影修复</h3>
+              <p>同面数重网格下，同岛重心重投影将严重 UV 损坏从 30.12% 压低至 6.18%</p>
+            </div>
+          </div>
+          <div id="chart-uv" class="track-host"></div>
+        </div>
+
+        <div class="bento-card">
+          <div class="chart-head">
+            <div>
+              <h3>1024×1024 纯 CPU 光栅耗时分布</h3>
+              <p>单线程 1× 采样中位耗时（像素填充率与 PBR 法线采样决定最终帧耗时）</p>
+            </div>
+          </div>
+          <div id="chart-time" class="track-host"></div>
+        </div>
+      </div>
+
+      <!-- Thumbnail-Enriched Sortable Data Ledger -->
+      <div class="bento-card ledger-card">
+        <div class="chart-head">
+          <div>
+            <h3>全量实验数据台账</h3>
+            <p>点击表头排序 · 悬停行联动预览模型，点击「3D 舞台」直接交互查看；高亮行表示当前舞台加载版本</p>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table class="ledger-table" id="analytics-table">
+            <thead>
+              <tr>
+                <th data-sort="model_variant">模型版本</th>
+                <th data-sort="method">算法策略</th>
+                <th class="num" data-sort="triangles_count">三角面数</th>
+                <th class="num" data-sort="min_angle_mean_deg">最小内角 ↑</th>
+                <th class="num" data-sort="aspect_ratio_mean">长宽比 ↓</th>
+                <th class="num" data-sort="hausdorff_rms_units">几何误差 RMS ↓</th>
+                <th class="num" data-sort="uv_corrupt_pct">贴图漂移 ↓</th>
+                <th class="num" data-sort="render_time_1024_1x_ms">1024px 耗时 ↓</th>
+                <th class="num">操作</th>
+              </tr>
+            </thead>
+            <tbody id="analytics-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SPOTLIGHT GUIDED TOUR OVERLAY ==================== -->
+  <div id="tour-layer" class="tour-layer hidden" role="dialog" aria-modal="true" aria-label="聚光灯操作引导">
+    <div id="tour-spotlight" class="tour-spotlight"></div>
+    <div id="tour-card" class="tour-card">
+      <div class="tc-top">
+        <span id="tour-step-badge" class="tc-badge">第 1 / 6 步</span>
+        <button id="tour-skip" class="icon-close-btn" type="button" title="退出引导 (Esc)" aria-label="退出引导">×</button>
+      </div>
+      <h3 id="tour-title" class="tc-title">欢迎来到纯 CPU 3D 舞台</h3>
+      <p id="tour-body" class="tc-body"></p>
+
+      <div id="tour-kbd-drawer" class="tc-kbd-drawer hidden">
+        <div class="tk-grid">
+          <div><kbd>1</kbd>–<kbd>7</kbd> 显示模式</div>
+          <div><kbd>Space</kbd> 自动旋转</div>
+          <div><kbd>L</kbd> / <kbd>Alt</kbd> 舞台打光</div>
+          <div><kbd>X</kbd> X-Ray 剖切</div>
+          <div><kbd>P</kbd> 透视校正</div>
+          <div><kbd>Z</kbd> 深度测试</div>
+          <div><kbd>N</kbd> 法线贴图</div>
+          <div><kbd>C</kbd> 背面剔除</div>
+          <div><kbd>G</kbd> 构图网格</div>
+          <div><kbd>[</kbd> 收起工作台</div>
+          <div><kbd>S</kbd> 2×抗锯齿</div>
+          <div><kbd>⌘K</kbd> 全局搜索</div>
+        </div>
+      </div>
+
+      <div class="tc-actions">
+        <button id="tour-kbd-toggle" class="tc-link" type="button">键盘快捷键速查</button>
+        <div class="tc-nav">
+          <button id="tour-prev" class="tc-btn ghost" type="button">上一步</button>
+          <button id="tour-next" class="tc-btn primary" type="button">下一步</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== COMMAND PALETTE MODAL (⌘K) ==================== -->
+  <div id="cmdk-modal" class="cmdk-modal hidden" role="dialog" aria-modal="true" aria-label="快捷命令面板">
+    <div id="cmdk-backdrop" class="cmdk-backdrop"></div>
+    <div class="cmdk-dialog">
+      <div class="cmdk-input-row">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7.5" />
+          <path d="M20 20l-3.8-3.8" />
+        </svg>
+        <input id="cmdk-input" type="text" placeholder="输入关键词搜索：模型、渲染模式、X-Ray 剖切、视角、深浅模式或看板..." autocomplete="off" />
+        <kbd>Esc</kbd>
+      </div>
+      <div id="cmdk-list" class="cmdk-list" role="listbox"></div>
+      <div class="cmdk-footer">
+        <span><kbd>↑</kbd><kbd>↓</kbd> 选择 · <kbd>Enter</kbd> 执行 · <kbd>Esc</kbd> 关闭</span>
+        <span>纯 CPU 本地控制</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shared Interactive Tooltip for Analytics Charts -->
+  <div id="chart-tooltip" class="chart-tooltip hidden" role="status"></div>
+
+  <script src="dist/tinyrenderer_wasm.js"></script>
+  <script src="charts.js"></script>
+  <script src="tour.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
